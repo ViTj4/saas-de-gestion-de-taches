@@ -39,3 +39,7 @@ Menu compose les contrôles de navigation et UserIcon. Le footer affiche automat
 ## Commentaires, tâches et projets
 
 Comments et CommentForm gèrent la présentation et les retours du callback de sauvegarde. TasksList et TaskItem partagent les variantes de tâches et les actions Modifier/Supprimer. CardProject calcule et annonce la progression du projet.
+
+## Structure
+
+Les composants, la route API d’exemple et les illustrations Next.js inutilisés ont été retirés. Les composants réutilisables sont regroupés dans src/components, les fonctions dans src/lib et les routes dans src/app.
