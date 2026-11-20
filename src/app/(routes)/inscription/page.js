@@ -1,3 +1,6 @@
+import { Suspense } from 'react'
+import AuthLoading from '@/components/auth/AuthLoading'
+import GuestOnly from '@/components/auth/GuestOnly'
 import AuthForm from '@/components/auth/AuthForm'
 import AuthLayout from '@/components/auth/AuthLayout'
 import TextLink from '@/components/TextLink'
@@ -10,17 +13,21 @@ export const metadata = {
 
 export default function SignUpPage() {
   return (
-    <AuthLayout
-      title='Inscription'
-      imageSrc='/images/register.jpg'
-      footer={
-        <>
-          <span>Déjà inscrit ?</span>
-          <TextLink href={ROUTES.signIn}>Se connecter</TextLink>
-        </>
-      }
-    >
-      <AuthForm mode='register' />
-    </AuthLayout>
+    <Suspense fallback={<AuthLoading />}>
+      <GuestOnly>
+        <AuthLayout
+          title='Inscription'
+          imageSrc='/images/register.jpg'
+          footer={
+            <>
+              <span>Déjà inscrit ?</span>
+              <TextLink href={ROUTES.signIn}>Se connecter</TextLink>
+            </>
+          }
+        >
+          <AuthForm mode='register' />
+        </AuthLayout>
+      </GuestOnly>
+    </Suspense>
   )
 }

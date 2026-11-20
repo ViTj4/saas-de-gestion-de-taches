@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import Footer from '@/components/Footer'
 import Menu from '@/components/Menu'
+import LogoutButton from '@/components/auth/LogoutButton'
 import { ROUTES } from '@/lib/constants'
 
 const APPLICATION_MENU_ITEMS = Object.freeze([
@@ -37,7 +38,9 @@ export default function ApplicationLayout({ children, user }) {
         className='shadow-sm'
       />
       <div className='min-w-0 flex-1'>{children}</div>
-      <Footer />
+      <Footer>
+        <LogoutButton />
+      </Footer>
     </div>
   )
 }

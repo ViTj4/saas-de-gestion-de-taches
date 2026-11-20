@@ -47,3 +47,7 @@ Les composants, la route API d’exemple et les illustrations Next.js inutilisé
 ## Dashboard
 
 Le Dashboard propose les vues Liste et Kanban, le tri par priorité, la recherche et des états vides sans données fictives. Les opérations de création et de consultation acceptent des callbacks pour les écrans à venir. La protection de cette route est ajoutée avec l’authentification.
+
+## Authentification backend
+
+Les routes API Next.js assurent l’inscription, la connexion et la déconnexion via le backend. La session repose sur des cookies HttpOnly et les gardes serveur protègent le Dashboard. Copier .env.example vers .env.local pour configurer BACKEND_URL. Les tokens restent côté serveur et ne sont jamais exposés au JavaScript du navigateur.
