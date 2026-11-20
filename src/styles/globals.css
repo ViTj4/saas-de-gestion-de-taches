@@ -5,22 +5,59 @@
   --background: #f8f9fa;
   --foreground: #1f1f1f;
   --brand: #d3590b;
+  --brand-strong: #c54e00;
+  --brand-soft: #ffe8db;
+  --brand-soft-hover: #ffdcc7;
   --link: #a63d00;
   --link-hover: #7c2e00;
   --input-border: #858b93;
   --error: #b42318;
   --focus: #a63d00;
+  --muted: #6b7280;
+  --disabled: #9ca3af;
+  --ui-border: #e5e7eb;
+  --surface-subtle: #f3f4f6;
+  --surface-inverse: #0f0f0f;
+  --tag-green-background: #f0fdf4;
+  --tag-green-foreground: #15803d;
+  --tag-red-background: #fee2e2;
+  --tag-red-foreground: #b91c1c;
+  --tag-yellow-background: #fff1db;
+  --tag-yellow-foreground: #a15c00;
+  --tag-blue-background: #dbeafe;
+  --tag-blue-foreground: #1d4ed8;
+  --tag-gray-background: #e5e7eb;
+  --tag-gray-foreground: #4b5563;
 }
 
 @theme inline {
+  --color-muted: var(--muted);
+  --color-disabled: var(--disabled);
+  --color-ui-border: var(--ui-border);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-tag-green-background: var(--tag-green-background);
+  --color-tag-green-foreground: var(--tag-green-foreground);
+  --color-tag-red-background: var(--tag-red-background);
+  --color-tag-red-foreground: var(--tag-red-foreground);
+  --color-tag-yellow-background: var(--tag-yellow-background);
+  --color-tag-yellow-foreground: var(--tag-yellow-foreground);
+  --color-tag-blue-background: var(--tag-blue-background);
+  --color-tag-blue-foreground: var(--tag-blue-foreground);
+  --color-tag-gray-background: var(--tag-gray-background);
+  --color-tag-gray-foreground: var(--tag-gray-foreground);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-hover: var(--brand-soft-hover);
   --color-link: var(--link);
   --color-link-hover: var(--link-hover);
   --color-input-border: var(--input-border);
   --color-error: var(--error);
   --font-sans: var(--font-manrope), Arial, sans-serif;
+  --font-inter: var(--font-inter-family), Arial, sans-serif;
 }
 
 body {

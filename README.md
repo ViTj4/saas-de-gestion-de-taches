@@ -19,3 +19,7 @@ Le JavaScript cible ECMAScript 2020, sans classes. Prettier utilise deux espaces
 - `npm run build` compile l'application.
 
 Les interfaces doivent être responsive et respecter les principes WCAG 2.1 AA.
+
+## AIButton et Chips
+
+Composants génériques avec contrôles natifs, états sélectionnés et navigation au clavier. La police Inter et les variables du thème sont partagées.
