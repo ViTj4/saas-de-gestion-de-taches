@@ -23,3 +23,7 @@ Les interfaces doivent être responsive et respecter les principes WCAG 2.1 AA.
 ## AIButton et Chips
 
 Composants génériques avec contrôles natifs, états sélectionnés et navigation au clavier. La police Inter et les variables du thème sont partagées.
+
+## Boutons, liens et champs
+
+Button, Link, Input et FormField partagent les états de focus, les libellés et les messages associés. Input prend en charge le texte, la date et les sélections simple et multiple.
