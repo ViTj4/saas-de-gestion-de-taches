@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import Button from '@/components/Button'
 import FormField from '@/components/FormField'
+import { useToast } from '@/components/ToastProvider'
 import {
   REGISTRATION_PASSWORD_HELP,
   validateAuthCredentials,
@@ -11,12 +12,12 @@ import { ROUTES } from '@/lib/constants'
 
 export default function AuthForm({ mode }) {
   const isSignUp = mode === 'register'
+  const { notify, notifyOnNextPage } = useToast()
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState('')
   const [submissionError, setSubmissionError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submissionLock = useRef(false)
-  const errorSummary = Object.values(errors).filter(Boolean).join(' ')
   const formId = isSignUp ? 'register' : 'login'
   const submissionErrorId = `${formId}-submission-error`
 
@@ -42,6 +43,7 @@ export default function AuthForm({ mode }) {
 
     const firstInvalidField = fields.find((field) => nextErrors[field.name])
     if (firstInvalidField) {
+      notify({ type: 'error', message: 'Vérifiez les champs du formulaire.' })
       // Wait for React to attach the error descriptions before moving focus.
       requestAnimationFrame(() => firstInvalidField.focus())
       return
@@ -72,7 +74,7 @@ export default function AuthForm({ mode }) {
             ? result.message
             : 'La demande a échoué. Réessayez.'
         setSubmissionError(message)
-
+        notify({ type: 'error', message })
         submissionLock.current = false
         setIsSubmitting(false)
         const invalidField = fields.find((field) => fieldErrors[field.name])
@@ -80,13 +82,17 @@ export default function AuthForm({ mode }) {
         return
       }
       form.reset()
+      notifyOnNextPage({
+        type: 'success',
+        message: isSignUp ? 'Votre compte a été créé.' : 'Connexion réussie.',
+      })
       // Reload after cookie creation so no anonymous router cache is reused.
       window.location.replace(ROUTES.dashboard)
     } catch {
       const message =
         'Le service d’authentification est momentanément indisponible. Réessayez.'
       setSubmissionError(message)
-
+      notify({ type: 'error', message })
       submissionLock.current = false
       setIsSubmitting(false)
     }
@@ -117,6 +123,7 @@ export default function AuthForm({ mode }) {
     const message =
       'La réinitialisation du mot de passe n’est pas encore disponible.'
     setNotice(message)
+    notify({ type: 'info', message })
   }
 
   return (
@@ -130,9 +137,6 @@ export default function AuthForm({ mode }) {
       aria-describedby={submissionError ? submissionErrorId : undefined}
     >
       <p className='sr-only'>Tous les champs sont obligatoires.</p>
-      <p role='alert' aria-atomic={true} className='sr-only'>
-        {errorSummary}
-      </p>
 
       <fieldset disabled={isSubmitting}>
         <div className='flex flex-col gap-7'>
@@ -181,14 +185,13 @@ export default function AuthForm({ mode }) {
       {submissionError && (
         <p
           id={submissionErrorId}
-          role='alert'
           className='mt-4 text-sm leading-6 text-error [overflow-wrap:anywhere]'
         >
           {submissionError}
         </p>
       )}
       <p
-        role='status'
+        role={isSubmitting ? 'status' : undefined}
         aria-atomic='true'
         className={notice ? 'mt-4 text-center text-sm leading-6' : undefined}
       >

@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from 'react'
 import Button from '@/components/Button'
+import { useToast } from '@/components/ToastProvider'
 import UserIcon from '@/components/UserIcon'
 import { cn as combineClassNames } from '@/lib/utils'
 
@@ -15,6 +16,7 @@ export default function CommentForm({
   maxLength,
   className,
 }) {
+  const { notify } = useToast()
   const fieldId = useId()
   const [draft, setDraft] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -39,10 +41,12 @@ export default function CommentForm({
       await onSubmit(content)
       setDraft('')
       setNotice('Commentaire envoyé.')
+      notify({ type: 'success', message: 'Commentaire envoyé.' })
     } catch {
       // Preserve the draft and avoid exposing technical details from the API.
       const message = 'Le commentaire n’a pas pu être envoyé. Réessayez.'
       setError(message)
+      notify({ type: 'error', message })
     } finally {
       submissionLock.current = false
       setIsSubmitting(false)
@@ -92,7 +96,6 @@ export default function CommentForm({
           {error && (
             <p
               id={errorId}
-              role='alert'
               className='mt-2 text-sm leading-5 text-error [overflow-wrap:anywhere]'
             >
               {error}
@@ -100,7 +103,7 @@ export default function CommentForm({
           )}
           <p
             id={statusId}
-            role='status'
+            role={isSubmitting ? 'status' : undefined}
             aria-atomic={true}
             className={combineClassNames(
               'text-sm leading-5 text-foreground [overflow-wrap:anywhere]',

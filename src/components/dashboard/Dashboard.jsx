@@ -7,6 +7,7 @@ import Icon from '@/components/Icon'
 import Input from '@/components/Input'
 import KanbanBoard from '@/components/KanbanBoard'
 import TasksList from '@/components/TasksList'
+import { useToast } from '@/components/ToastProvider'
 import { filterTasks, sortTasksByPriority } from '@/lib/task-selectors'
 
 /** assignedTasks must come from an authorized source when the API is connected. */
@@ -16,10 +17,10 @@ export default function Dashboard({
   onCreateProject,
   onViewTask,
 }) {
+  const { notify } = useToast()
   const generatedId = useId()
   const tasksPanelId = `${generatedId}-tasks`
   const tasksTitleId = `${generatedId}-title`
-  const [notice, setNotice] = useState('')
   const [view, setView] = useState('list')
   const [searchQuery, setSearchQuery] = useState('')
   const sortedTasks = sortTasksByPriority(assignedTasks)
@@ -27,20 +28,41 @@ export default function Dashboard({
   const isListView = view === 'list'
   const displayName = typeof user?.name === 'string' ? user.name.trim() : ''
 
-  function handleCreateProject() {
-    if (typeof onCreateProject === 'function') {
-      onCreateProject()
+  async function handleCreateProject() {
+    if (typeof onCreateProject !== 'function') {
+      notify({
+        type: 'info',
+        message: 'La création de projet n’est pas encore disponible.',
+      })
       return
     }
-    setNotice('La création de projet n’est pas encore disponible.')
+    try {
+      await onCreateProject()
+    } catch {
+      notify({
+        type: 'error',
+        message: 'La création de projet n’a pas pu être ouverte. Réessayez.',
+      })
+    }
   }
 
-  function handleViewTask(task) {
-    if (typeof onViewTask === 'function') {
-      onViewTask(task)
+  async function handleViewTask(task) {
+    if (typeof onViewTask !== 'function') {
+      notify({
+        type: 'info',
+        message:
+          'L’affichage du détail des tâches n’est pas encore disponible.',
+      })
       return
     }
-    setNotice('L’affichage du détail des tâches n’est pas encore disponible.')
+    try {
+      await onViewTask(task)
+    } catch {
+      notify({
+        type: 'error',
+        message: 'Cette tâche n’a pas pu être ouverte. Réessayez.',
+      })
+    }
   }
 
   return (
@@ -64,17 +86,6 @@ export default function Dashboard({
           <span aria-hidden={true}>+ </span>Créer un projet
         </Button>
       </header>
-      <p
-        role='status'
-        aria-atomic={true}
-        className={
-          notice
-            ? 'mt-4 text-sm leading-6 text-foreground [overflow-wrap:anywhere]'
-            : 'sr-only'
-        }
-      >
-        {notice}
-      </p>
       <div
         role='group'
         aria-label='Affichage des tâches'

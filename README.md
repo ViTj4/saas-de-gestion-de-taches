@@ -55,3 +55,7 @@ Les routes API Next.js assurent l’inscription, la connexion et la déconnexion
 ## Avatar par défaut
 
 Lorsque le profil ne fournit ni nom ni initiales, le menu affiche le pictogramme abricot extrait du logo. Les avatars nommés conservent leurs initiales et leur libellé accessible.
+
+## Notifications
+
+Les opérations métier émettent des notifications de succès, d’erreur ou d’information. Sur desktop elles entrent depuis la droite en bas de l’écran ; sur mobile et tablette elles descendent depuis le haut. Les annonces accessibles, la réduction des animations et la navigation entre pages sont prises en charge.
