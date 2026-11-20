@@ -31,3 +31,7 @@ Button, Link, Input et FormField partagent les états de focus, les libellés et
 ## Tags et contrôles de navigation
 
 Tag propose six couleurs. MenuItems et IconButtons exposent des états actifs, désactivés et des noms accessibles.
+
+## Menu, avatar et footer
+
+Menu compose les contrôles de navigation et UserIcon. Le footer affiche automatiquement l’année courante. Les logos sont déclinés selon leur contexte.
