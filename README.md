@@ -27,3 +27,7 @@ Composants génériques avec contrôles natifs, états sélectionnés et navigat
 ## Boutons, liens et champs
 
 Button, Link, Input et FormField partagent les états de focus, les libellés et les messages associés. Input prend en charge le texte, la date et les sélections simple et multiple.
+
+## Tags et contrôles de navigation
+
+Tag propose six couleurs. MenuItems et IconButtons exposent des états actifs, désactivés et des noms accessibles.
