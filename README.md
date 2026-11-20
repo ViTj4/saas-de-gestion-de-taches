@@ -35,3 +35,7 @@ Tag propose six couleurs. MenuItems et IconButtons exposent des états actifs, d
 ## Menu, avatar et footer
 
 Menu compose les contrôles de navigation et UserIcon. Le footer affiche automatiquement l’année courante. Les logos sont déclinés selon leur contexte.
+
+## Commentaires, tâches et projets
+
+Comments et CommentForm gèrent la présentation et les retours du callback de sauvegarde. TasksList et TaskItem partagent les variantes de tâches et les actions Modifier/Supprimer. CardProject calcule et annonce la progression du projet.
