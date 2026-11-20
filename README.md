@@ -43,3 +43,7 @@ Comments et CommentForm gèrent la présentation et les retours du callback de s
 ## Structure
 
 Les composants, la route API d’exemple et les illustrations Next.js inutilisés ont été retirés. Les composants réutilisables sont regroupés dans src/components, les fonctions dans src/lib et les routes dans src/app.
+
+## Dashboard
+
+Le Dashboard propose les vues Liste et Kanban, le tri par priorité, la recherche et des états vides sans données fictives. Les opérations de création et de consultation acceptent des callbacks pour les écrans à venir. La protection de cette route est ajoutée avec l’authentification.

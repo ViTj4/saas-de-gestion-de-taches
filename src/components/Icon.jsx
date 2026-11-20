@@ -1,6 +1,8 @@
 import { cn as combineClassNames } from '@/lib/utils'
 
 const ASSET_CLASS_NAMES = Object.freeze({
+  search:
+    '[-webkit-mask:url(/svg/search.svg)_center/contain_no-repeat] [mask:url(/svg/search.svg)_center/contain_no-repeat]',
   folder:
     '[-webkit-mask:url(/svg/folderIcon.svg)_center/contain_no-repeat] [mask:url(/svg/folderIcon.svg)_center/contain_no-repeat]',
   calendar:
