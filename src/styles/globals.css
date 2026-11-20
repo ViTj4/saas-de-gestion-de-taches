@@ -1,26 +1,75 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 :root {
   color-scheme: light;
   --background: #f8f9fa;
   --foreground: #1f1f1f;
   --brand: #d3590b;
+  --brand-strong: #c54e00;
+  --brand-soft: #ffe8db;
+  --brand-soft-hover: #ffdcc7;
   --link: #a63d00;
   --link-hover: #7c2e00;
   --input-border: #858b93;
   --error: #b42318;
   --focus: #a63d00;
+  --muted: #6b7280;
+  --disabled: #9ca3af;
+  --ui-border: #e5e7eb;
+  --toast-success-background: #f1fff7;
+  --toast-success-accent: #27ae60;
+  --toast-info-background: #e0ecff;
+  --toast-info-accent: #3b82f6;
+  --toast-error-background: #ffe0e0;
+  --toast-error-accent: #ef4444;
+  --surface-subtle: #f3f4f6;
+  --surface-inverse: #0f0f0f;
+  --tag-green-background: #f0fdf4;
+  --tag-green-foreground: #15803d;
+  --tag-red-background: #fee2e2;
+  --tag-red-foreground: #b91c1c;
+  --tag-yellow-background: #fff1db;
+  --tag-yellow-foreground: #a15c00;
+  --tag-blue-background: #dbeafe;
+  --tag-blue-foreground: #1d4ed8;
+  --tag-gray-background: #e5e7eb;
+  --tag-gray-foreground: #4b5563;
 }
 
 @theme inline {
+  --color-muted: var(--muted);
+  --color-disabled: var(--disabled);
+  --color-ui-border: var(--ui-border);
+  --color-toast-success-background: var(--toast-success-background);
+  --color-toast-success-accent: var(--toast-success-accent);
+  --color-toast-info-background: var(--toast-info-background);
+  --color-toast-info-accent: var(--toast-info-accent);
+  --color-toast-error-background: var(--toast-error-background);
+  --color-toast-error-accent: var(--toast-error-accent);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-tag-green-background: var(--tag-green-background);
+  --color-tag-green-foreground: var(--tag-green-foreground);
+  --color-tag-red-background: var(--tag-red-background);
+  --color-tag-red-foreground: var(--tag-red-foreground);
+  --color-tag-yellow-background: var(--tag-yellow-background);
+  --color-tag-yellow-foreground: var(--tag-yellow-foreground);
+  --color-tag-blue-background: var(--tag-blue-background);
+  --color-tag-blue-foreground: var(--tag-blue-foreground);
+  --color-tag-gray-background: var(--tag-gray-background);
+  --color-tag-gray-foreground: var(--tag-gray-foreground);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-hover: var(--brand-soft-hover);
   --color-link: var(--link);
   --color-link-hover: var(--link-hover);
   --color-input-border: var(--input-border);
   --color-error: var(--error);
   --font-sans: var(--font-manrope), Arial, sans-serif;
+  --font-inter: var(--font-inter-family), Arial, sans-serif;
 }
 
 body {
@@ -36,4 +85,58 @@ body {
 ::selection {
   background: #ffe2ce;
   color: var(--foreground);
+}
+
+.toast-viewport {
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  left: max(1rem, env(safe-area-inset-left));
+  max-width: 36rem;
+  max-height: calc(100dvh - 2rem);
+  margin-inline: auto;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.toast-notification {
+  animation: toast-slide-down 240ms ease-out both;
+}
+
+@keyframes toast-slide-down {
+  from {
+    transform: translateY(calc(-100% - 2rem));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes toast-slide-left {
+  from {
+    transform: translateX(calc(100% + 2rem));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (min-width: 80rem) {
+  .toast-viewport {
+    top: auto;
+    right: max(1.5rem, env(safe-area-inset-right));
+    /* Keep the footer logout action reachable while a notification is visible. */
+    bottom: max(5.5rem, env(safe-area-inset-bottom));
+    left: auto;
+    width: 26rem;
+    max-width: calc(100vw - 3rem);
+  }
+  .toast-notification {
+    animation-name: toast-slide-left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-notification {
+    animation: none;
+  }
 }

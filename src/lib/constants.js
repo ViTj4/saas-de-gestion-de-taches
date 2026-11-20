@@ -1,6 +1,8 @@
-export const APP_NAME = "Abricot";
+export const APP_NAME = 'Abricot'
 
 export const ROUTES = {
-  signIn: "/connexion",
-  signUp: "/inscription",
-};
+  dashboard: '/dashboard',
+  projects: '/projects',
+  signIn: '/connexion',
+  signUp: '/inscription',
+}
