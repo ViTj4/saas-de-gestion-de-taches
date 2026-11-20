@@ -1,1 +1,1 @@
-export { default } from "./(routes)/not-found";
+export { default } from './(routes)/not-found'

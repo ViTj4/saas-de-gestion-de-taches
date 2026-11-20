@@ -1,3 +1,3 @@
 export default function Navbar({ children, ...props }) {
-  return <nav {...props}>{children}</nav>;
+  return <nav {...props}>{children}</nav>
 }

@@ -1,18 +1,18 @@
-import AuthForm from "@/components/auth/AuthForm";
-import AuthLayout from "@/components/auth/AuthLayout";
-import TextLink from "@/components/TextLink";
-import { ROUTES } from "@/lib/constants";
+import AuthForm from '@/components/auth/AuthForm'
+import AuthLayout from '@/components/auth/AuthLayout'
+import TextLink from '@/components/TextLink'
+import { ROUTES } from '@/lib/constants'
 
 export const metadata = {
-  title: "Inscription",
+  title: 'Inscription',
   robots: { index: false, follow: false },
-};
+}
 
 export default function SignUpPage() {
   return (
     <AuthLayout
-      title="Inscription"
-      imageSrc="/images/register.jpg"
+      title='Inscription'
+      imageSrc='/images/register.jpg'
       footer={
         <>
           <span>Déjà inscrit ?</span>
@@ -20,7 +20,7 @@ export default function SignUpPage() {
         </>
       }
     >
-      <AuthForm mode="register" />
+      <AuthForm mode='register' />
     </AuthLayout>
-  );
+  )
 }

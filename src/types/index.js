@@ -4,4 +4,4 @@
  *
  * @typedef {string | number} Id
  */
-export {};
+export {}

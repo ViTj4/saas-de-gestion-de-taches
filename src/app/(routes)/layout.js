@@ -1,3 +1,3 @@
 export default function RoutesLayout({ children }) {
-  return children;
+  return children
 }
