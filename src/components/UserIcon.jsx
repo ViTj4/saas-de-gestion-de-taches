@@ -24,6 +24,7 @@ export default function UserIcon({
   name = '',
   initials,
   variant = 'secondary',
+  fallback = 'initials',
   size = 'medium',
   onClick,
   isInteractive = typeof onClick === 'function',
@@ -39,14 +40,15 @@ export default function UserIcon({
   const visibleInitials = initialsOverride
     ? Array.from(initialsOverride).slice(0, 2).join('').toUpperCase()
     : getInitials(displayName)
+  const hasLogoFallback =
+    !displayName && !initialsOverride && fallback === 'logo'
   const baseLabel =
     accessibleLabel ??
     (displayName ? `Compte de ${displayName}` : 'Compte utilisateur')
   // Include the visible initials so speech-input users can identify the control.
-  const label =
-    baseLabel === visibleInitials
-      ? baseLabel
-      : `${visibleInitials} — ${baseLabel}`
+  let label = baseLabel
+  if (!hasLogoFallback && baseLabel !== visibleInitials)
+    label = `${visibleInitials} — ${baseLabel}`
   const combinedClassName = combineClassNames(
     'inline-flex shrink-0 items-center justify-center rounded-full p-0 align-middle font-inter leading-none font-normal',
     getSizeClassName(size),
@@ -55,7 +57,17 @@ export default function UserIcon({
       'min-h-11 min-w-11 cursor-pointer transition-[background-color,color] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none',
     className,
   )
-  const content = <span aria-hidden={true}>{visibleInitials}</span>
+  const content = hasLogoFallback ? (
+    <span
+      aria-hidden={true}
+      className={combineClassNames(
+        'block h-3/5 w-3/5 [-webkit-mask:url(/svg/abricot.svg)_center/contain_no-repeat] [mask:url(/svg/abricot.svg)_center/contain_no-repeat]',
+        variant === 'primary' ? 'bg-white' : 'bg-brand',
+      )}
+    />
+  ) : (
+    <span aria-hidden={true}>{visibleInitials}</span>
+  )
 
   if (isInteractive) {
     return (

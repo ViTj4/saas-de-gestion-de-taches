@@ -70,6 +70,7 @@ export default function Menu({
 
         <div className='col-start-2 row-start-1 justify-self-end md:col-start-3'>
           <UserIcon
+            fallback='logo'
             name={userName}
             initials={userInitials}
             onClick={onUserClick}

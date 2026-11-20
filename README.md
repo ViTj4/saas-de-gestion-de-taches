@@ -51,3 +51,7 @@ Le Dashboard propose les vues Liste et Kanban, le tri par priorité, la recherch
 ## Authentification backend
 
 Les routes API Next.js assurent l’inscription, la connexion et la déconnexion via le backend. La session repose sur des cookies HttpOnly et les gardes serveur protègent le Dashboard. Copier .env.example vers .env.local pour configurer BACKEND_URL. Les tokens restent côté serveur et ne sont jamais exposés au JavaScript du navigateur.
+
+## Avatar par défaut
+
+Lorsque le profil ne fournit ni nom ni initiales, le menu affiche le pictogramme abricot extrait du logo. Les avatars nommés conservent leurs initiales et leur libellé accessible.
