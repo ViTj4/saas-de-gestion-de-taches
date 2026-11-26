@@ -607,16 +607,85 @@ existant annonce aussi les échecs et la relance du chargement.
 
 ## Fenêtres modales
 
-`src/components/Modals` regroupe `CreateTask`, `UpdateTask`, `CreateProject` et
-`UpdateProject`. La base `Modal` utilise un dialog natif pour le focus, Échap,
-l’arrière-plan inerte et le retour au contrôle d’ouverture. Le contenu reste
-accessible par défilement sur petit écran et au zoom.
+Les six interfaces sont dans `src/components/Modals` : `CreateTask`, `UpdateTask`,
+`CreateProject`, `UpdateProject`, `CreateAiTask` et `AiTasksList`.
 
-`EntityForm` partage les champs et la validation entre création et modification.
-`MultiSelect` utilise des cases à cocher ; `TaskStatusField` utilise des boutons
-radio. Les callbacks `onSubmit(values, { signal })` assurent la sauvegarde ; sans
-callback, l’action reste désactivée. Les erreurs conservent la saisie et les
-doubles soumissions sont bloquées. Aucun appel aux API n’est ajouté à cette étape.
+`Modal` utilise un élément `dialog` natif : arrière-plan inerte, focus contenu,
+fermeture par Échap, croix ou clic sur l’arrière-plan et restitution du focus au
+contrôle d’ouverture. Le titre reçoit le focus à l’ouverture ; le contenu défile
+lorsqu’il dépasse la hauteur disponible. Fermer une modale abandonne son brouillon.
+Les formulaires sont réinitialisés à chaque ouverture.
+
+`EntityForm` partage les champs de création et de modification. `MultiSelect`
+utilise un bouton de dépliage et des cases à cocher natives pour sélectionner les
+collaborateurs sans raccourcis clavier propres aux listes de bureau. Le statut
+repose sur un groupe de boutons radio, dont la sélection reste identifiable sans
+la couleur. Les champs requis sont validés et associés à leurs messages.
+L’enregistrement d’une modification reste désactivé tant que les valeurs n’ont pas
+changé. Les dates passées restent autorisées pour éditer une tâche en retard.
+
+Ces composants fournissent uniquement des interfaces et des callbacks : ils
+n’appellent aucune API. Sans callback, l’action correspondante est désactivée et
+une explication est affichée. Ils nécessitent le `ToastProvider` déjà installé à
+la racine de l’application. Aucun nouvel écran ou déclencheur de page n’est ajouté.
+
+| Propriété                        | Contrat                                                                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `isOpen`, `onClose`              | Ouverture contrôlée par le parent ; `onClose` est requis pour une modale ouverte.                                                      |
+| `collaborators`                  | Tableau `{ id, name }`, avec un identifiant unique ; `email` sert de libellé de secours.                                               |
+| `initialValues`                  | Valeurs initiales facultatives pour `CreateTask` et `CreateProject`.                                                                   |
+| `task`, `project`                | Objet initial de `UpdateTask` ou `UpdateProject` ; un nouvel identifiant réinitialise le formulaire.                                   |
+| `onSubmit(values, { signal })`   | Sauvegarde d’un formulaire ou d’un lot. Une promesse rejetée signale l’échec ; une résolution confirme l’opération et ferme la modale. |
+| `onGenerate(prompt, { signal })` | Génération de propositions pour `CreateAiTask` et `AiTasksList` ; doit résoudre un tableau non vide de tâches valides.                 |
+| `initialTasks`                   | Propositions initiales de `AiTasksList`, copiées sans modifier le tableau reçu.                                                        |
+
+Les tâches transmises au callback ont les champs `title`, `description`, `dueDate`
+(date `YYYY-MM-DD`), `assigneeIds` (identifiants sous forme de chaînes) et `statusId`
+(`todo`, `in-progress` ou `done`). Les projets ont `title`, `description` et
+`contributorIds`. L’identifiant de l’entité à modifier reste connu du parent ; les
+callbacks de mise à jour peuvent le capturer dans leur closure. Les sélections
+sont facultatives ; titre et description sont requis, ainsi que l’échéance d’une
+tâche créée ou modifiée manuellement.
+
+`CreateAiTask` passe automatiquement à `AiTasksList` après une génération valide.
+Les propositions IA peuvent omettre l’échéance et les personnes assignées. Leur
+validation vérifie les champs reçus avant de les afficher. La liste réutilise
+`TasksList` dans sa variante minimale : retrait local, modification dans la même
+fenêtre, annulation de la modification et ajout groupé. Une nouvelle génération
+complète la liste existante sans écraser les propositions déjà révisées. Les
+propositions ne sont transmises au callback de sauvegarde qu’au clic sur
+« Ajouter les tâches ». La validation frontend devra être répétée côté backend.
+
+Les callbacks reçoivent un `AbortSignal` : fermer la fenêtre annule les traitements
+qui le respectent et ignore les résultats tardifs. Une annulation ne garantit pas
+l’annulation d’une opération déjà effectuée côté serveur. Les doubles soumissions
+sont bloquées et un échec conserve la saisie. Les erreurs restent visibles dans
+la modale ; les opérations déclenchent aussi les notifications métier existantes.
+
+Exemple d’utilisation dans un composant client :
+
+```jsx
+'use client'
+
+import { useState } from 'react'
+import Button from '@/components/Button'
+import CreateProject from '@/components/Modals/CreateProject'
+
+export default function ProjectActions({ collaborators, onCreateProject }) {
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setIsCreateOpen(true)}>Créer un projet</Button>
+      <CreateProject
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        collaborators={collaborators}
+        onSubmit={onCreateProject}
+      />
+    </>
+  )
+}
+```
 
 ## Qualité et formatage
 
