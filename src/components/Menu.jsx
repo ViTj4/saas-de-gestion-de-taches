@@ -26,6 +26,7 @@ export default function Menu({
   userName,
   userInitials,
   onUserClick,
+  userControl,
   userIconProps = {},
   logoHref = ROUTES.dashboard,
   logoLabel = `${APP_NAME} — Accueil`,
@@ -69,13 +70,15 @@ export default function Menu({
         </nav>
 
         <div className='col-start-2 row-start-1 justify-self-end md:col-start-3'>
-          <UserIcon
-            fallback='logo'
-            name={userName}
-            initials={userInitials}
-            onClick={onUserClick}
-            {...userIconProps}
-          />
+          {userControl ?? (
+            <UserIcon
+              fallback='logo'
+              name={userName}
+              initials={userInitials}
+              onClick={onUserClick}
+              {...userIconProps}
+            />
+          )}
         </div>
       </div>
     </header>

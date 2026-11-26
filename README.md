@@ -53,7 +53,7 @@ Après une connexion ou une inscription réussie, une navigation complète ouvre
 `/dashboard`. Une visite de `/connexion` ou `/inscription` avec une session valide
 renvoie aussi vers le Dashboard. Les erreurs d'identifiants, d'email déjà utilisé,
 de validation et d'indisponibilité sont affichées en français. La soumission est
-verrouillée pendant la requête. Le bouton « Se déconnecter » du footer supprime
+verrouillée pendant la requête. Le bouton « Se déconnecter » du menu de compte supprime
 le cookie et revient à la connexion.
 
 L'inscription applique la règle effective du backend : au moins 8 caractères,
@@ -387,8 +387,9 @@ export default function WorkspaceFrame({ children }) {
   premier et le dernier mot ; `userInitials` permet de les remplacer.
 - Sans nom ni initiales fournis, le menu affiche `public/svg/abricot.svg` dans
   l'avatar à la place de la lettre U, avec le nom accessible « Compte utilisateur ».
-- L'avatar reste informatif par défaut. `onUserClick` pourra lui attribuer une
-  action ultérieurement ; aucun menu de compte ou lien de profil n'est inventé.
+- Dans `ApplicationLayout`, l’avatar ouvre `UserMenu` avec « Mon compte » et
+  « Se déconnecter ». `Menu` accepte un slot `userControl` et conserve son avatar
+  informatif par défaut et son callback `onUserClick` pour les autres usages.
 - `userIconProps` transmet les options du composant `UserIcon` : `variant`, `size`,
   `aria-label`, `disabled` et autres attributs natifs.
 
@@ -689,7 +690,10 @@ export default function ProjectActions({ collaborators, onCreateProject }) {
 
 ## Compte utilisateur
 
-La route protégée `/mon-compte` permet de consulter et modifier le profil connecté.
+La route protégée `/mon-compte` est accessible depuis le menu de l’avatar. Le menu
+utilise des liens et boutons natifs : Tab, fermeture par Échap avec retour du focus,
+fermeture au clic extérieur et à la sortie du focus. La déconnexion a été déplacée
+du footer vers ce menu. Le footer conserve son logo et son année automatique.
 
 `Account.jsx` affiche Nom, Prénom et Email. Le backend conserve un seul champ
 `name` : le frontend assemble **Prénom Nom** lors de l’enregistrement. Pour

@@ -39,7 +39,12 @@ export default function LogoutButton() {
 
   return (
     <div className='min-w-0'>
-      <Button variant='link' onClick={handleLogout} disabled={isSubmitting}>
+      <Button
+        variant='link'
+        onClick={handleLogout}
+        disabled={isSubmitting}
+        aria-describedby={error ? errorId : undefined}
+      >
         {isSubmitting ? 'Déconnexion…' : 'Se déconnecter'}
       </Button>
       {error && (
