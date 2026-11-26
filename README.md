@@ -53,7 +53,7 @@ Après une connexion ou une inscription réussie, une navigation complète ouvre
 `/dashboard`. Une visite de `/connexion` ou `/inscription` avec une session valide
 renvoie aussi vers le Dashboard. Les erreurs d'identifiants, d'email déjà utilisé,
 de validation et d'indisponibilité sont affichées en français. La soumission est
-verrouillée pendant la requête. Le bouton « Se déconnecter » du footer supprime
+verrouillée pendant la requête. Le bouton « Se déconnecter » du menu de compte supprime
 le cookie et revient à la connexion.
 
 L'inscription applique la règle effective du backend : au moins 8 caractères,
@@ -387,8 +387,9 @@ export default function WorkspaceFrame({ children }) {
   premier et le dernier mot ; `userInitials` permet de les remplacer.
 - Sans nom ni initiales fournis, le menu affiche `public/svg/abricot.svg` dans
   l'avatar à la place de la lettre U, avec le nom accessible « Compte utilisateur ».
-- L'avatar reste informatif par défaut. `onUserClick` pourra lui attribuer une
-  action ultérieurement ; aucun menu de compte ou lien de profil n'est inventé.
+- Dans `ApplicationLayout`, l’avatar ouvre `UserMenu` avec « Mon compte » et
+  « Se déconnecter ». `Menu` accepte un slot `userControl` et conserve son avatar
+  informatif par défaut et son callback `onUserClick` pour les autres usages.
 - `userIconProps` transmet les options du composant `UserIcon` : `variant`, `size`,
   `aria-label`, `disabled` et autres attributs natifs.
 
@@ -604,6 +605,119 @@ Les deux fichiers `not-found.js` réexportent ce même contenu. Les URL inconnue
 conservent le statut HTTP 404 et le référencement `noindex` ; le lien de retour
 passe par l'accueil, qui oriente ensuite selon la session. Le composant d'erreur
 existant annonce aussi les échecs et la relance du chargement.
+
+## Fenêtres modales
+
+Les six interfaces sont dans `src/components/Modals` : `CreateTask`, `UpdateTask`,
+`CreateProject`, `UpdateProject`, `CreateAiTask` et `AiTasksList`.
+
+`Modal` utilise un élément `dialog` natif : arrière-plan inerte, focus contenu,
+fermeture par Échap, croix ou clic sur l’arrière-plan et restitution du focus au
+contrôle d’ouverture. Le titre reçoit le focus à l’ouverture ; le contenu défile
+lorsqu’il dépasse la hauteur disponible. Fermer une modale abandonne son brouillon.
+Les formulaires sont réinitialisés à chaque ouverture.
+
+`EntityForm` partage les champs de création et de modification. `MultiSelect`
+utilise un bouton de dépliage et des cases à cocher natives pour sélectionner les
+collaborateurs sans raccourcis clavier propres aux listes de bureau. Le statut
+repose sur un groupe de boutons radio, dont la sélection reste identifiable sans
+la couleur. Les champs requis sont validés et associés à leurs messages.
+L’enregistrement d’une modification reste désactivé tant que les valeurs n’ont pas
+changé. Les dates passées restent autorisées pour éditer une tâche en retard.
+
+Ces composants fournissent uniquement des interfaces et des callbacks : ils
+n’appellent aucune API. Sans callback, l’action correspondante est désactivée et
+une explication est affichée. Ils nécessitent le `ToastProvider` déjà installé à
+la racine de l’application. Aucun nouvel écran ou déclencheur de page n’est ajouté.
+
+| Propriété                        | Contrat                                                                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `isOpen`, `onClose`              | Ouverture contrôlée par le parent ; `onClose` est requis pour une modale ouverte.                                                      |
+| `collaborators`                  | Tableau `{ id, name }`, avec un identifiant unique ; `email` sert de libellé de secours.                                               |
+| `initialValues`                  | Valeurs initiales facultatives pour `CreateTask` et `CreateProject`.                                                                   |
+| `task`, `project`                | Objet initial de `UpdateTask` ou `UpdateProject` ; un nouvel identifiant réinitialise le formulaire.                                   |
+| `onSubmit(values, { signal })`   | Sauvegarde d’un formulaire ou d’un lot. Une promesse rejetée signale l’échec ; une résolution confirme l’opération et ferme la modale. |
+| `onGenerate(prompt, { signal })` | Génération de propositions pour `CreateAiTask` et `AiTasksList` ; doit résoudre un tableau non vide de tâches valides.                 |
+| `initialTasks`                   | Propositions initiales de `AiTasksList`, copiées sans modifier le tableau reçu.                                                        |
+
+Les tâches transmises au callback ont les champs `title`, `description`, `dueDate`
+(date `YYYY-MM-DD`), `assigneeIds` (identifiants sous forme de chaînes) et `statusId`
+(`todo`, `in-progress` ou `done`). Les projets ont `title`, `description` et
+`contributorIds`. L’identifiant de l’entité à modifier reste connu du parent ; les
+callbacks de mise à jour peuvent le capturer dans leur closure. Les sélections
+sont facultatives ; titre et description sont requis, ainsi que l’échéance d’une
+tâche créée ou modifiée manuellement.
+
+`CreateAiTask` passe automatiquement à `AiTasksList` après une génération valide.
+Les propositions IA peuvent omettre l’échéance et les personnes assignées. Leur
+validation vérifie les champs reçus avant de les afficher. La liste réutilise
+`TasksList` dans sa variante minimale : retrait local, modification dans la même
+fenêtre, annulation de la modification et ajout groupé. Une nouvelle génération
+complète la liste existante sans écraser les propositions déjà révisées. Les
+propositions ne sont transmises au callback de sauvegarde qu’au clic sur
+« Ajouter les tâches ». La validation frontend devra être répétée côté backend.
+
+Les callbacks reçoivent un `AbortSignal` : fermer la fenêtre annule les traitements
+qui le respectent et ignore les résultats tardifs. Une annulation ne garantit pas
+l’annulation d’une opération déjà effectuée côté serveur. Les doubles soumissions
+sont bloquées et un échec conserve la saisie. Les erreurs restent visibles dans
+la modale ; les opérations déclenchent aussi les notifications métier existantes.
+
+Exemple d’utilisation dans un composant client :
+
+```jsx
+'use client'
+
+import { useState } from 'react'
+import Button from '@/components/Button'
+import CreateProject from '@/components/Modals/CreateProject'
+
+export default function ProjectActions({ collaborators, onCreateProject }) {
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setIsCreateOpen(true)}>Créer un projet</Button>
+      <CreateProject
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        collaborators={collaborators}
+        onSubmit={onCreateProject}
+      />
+    </>
+  )
+}
+```
+
+## Compte utilisateur
+
+La route protégée `/mon-compte` est accessible depuis le menu de l’avatar. Le menu
+utilise des liens et boutons natifs : Tab, fermeture par Échap avec retour du focus,
+fermeture au clic extérieur et à la sortie du focus. La déconnexion a été déplacée
+du footer vers ce menu. Le footer conserve son logo et son année automatique.
+
+`Account.jsx` affiche Nom, Prénom et Email. Le backend conserve un seul champ
+`name` : le frontend assemble **Prénom Nom** lors de l’enregistrement. Pour
+préremplir une valeur existante, le premier mot est proposé comme prénom et le
+reste comme nom ; tous les mots sont conservés. Cette séparation reste à vérifier
+par l’utilisateur pour les prénoms composés, qui sont ambigus dans un champ unique.
+Aucune migration de données ou modification du backend n’est effectuée.
+
+Seuls les champs modifiés sont envoyés. Les noms composés restent éditables et
+les noms ne sont jamais découpés avant le transport vers le backend. Les mises à
+jour du profil actualisent aussi l’avatar et le nom dans la navigation.
+
+Le changement de mot de passe dispose d’un formulaire dédié, avec mot de passe
+actuel, nouveau mot de passe et confirmation. Le mot de passe existant n’est jamais
+chargé ni prérempli. La politique reprend celle du backend ; les champs sont vidés
+après succès. Un ancien mot de passe incorrect conserve la session ouverte.
+
+`PUT /api/account/profile` et `PUT /api/account/password` relaient les routes
+`PUT /auth/profile` et `PUT /auth/password`. Les routes vérifient l’origine, le type
+JSON, la présence du cookie de session et la validité des champs. Le backend reste
+responsable de vérifier la signature du jeton et les autorisations. Le jeton et
+les champs privés ne sont jamais renvoyés au navigateur. Les messages d’erreur
+restent associés aux champs ; succès, erreurs et expiration de session utilisent
+les notifications existantes. Les formulaires empêchent les doubles soumissions.
 
 ## Qualité et formatage
 

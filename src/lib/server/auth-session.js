@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
+
 import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -60,7 +62,11 @@ export const getCurrentUser = cache(async () => {
   await connection()
   if (!getTokenExpiration(token)) return null
   const result = await requestBackend('/auth/profile', { token })
-  if (result.status === 401 || result.status === 403) return null
+  if (
+    result.status === HTTP_STATUS_CODES.UNAUTHORIZED ||
+    result.status === HTTP_STATUS_CODES.FORBIDDEN
+  )
+    return null
   if (!result.ok)
     throw new Error(
       'Le service d’authentification est momentanément indisponible.',
@@ -70,7 +76,7 @@ export const getCurrentUser = cache(async () => {
     throw new Error(
       'Le service d’authentification a renvoyé un profil invalide.',
     )
-  return user
+  return { ...user, email: result.data.user.email }
 })
 
 export async function requireCurrentUser() {
