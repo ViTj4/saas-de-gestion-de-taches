@@ -76,7 +76,7 @@ export const getCurrentUser = cache(async () => {
     throw new Error(
       'Le service d’authentification a renvoyé un profil invalide.',
     )
-  return user
+  return { ...user, email: result.data.user.email }
 })
 
 export async function requireCurrentUser() {

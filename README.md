@@ -687,6 +687,34 @@ export default function ProjectActions({ collaborators, onCreateProject }) {
 }
 ```
 
+## Compte utilisateur
+
+La route protégée `/mon-compte` permet de consulter et modifier le profil connecté.
+
+`Account.jsx` affiche Nom, Prénom et Email. Le backend conserve un seul champ
+`name` : le frontend assemble **Prénom Nom** lors de l’enregistrement. Pour
+préremplir une valeur existante, le premier mot est proposé comme prénom et le
+reste comme nom ; tous les mots sont conservés. Cette séparation reste à vérifier
+par l’utilisateur pour les prénoms composés, qui sont ambigus dans un champ unique.
+Aucune migration de données ou modification du backend n’est effectuée.
+
+Seuls les champs modifiés sont envoyés. Les noms composés restent éditables et
+les noms ne sont jamais découpés avant le transport vers le backend. Les mises à
+jour du profil actualisent aussi l’avatar et le nom dans la navigation.
+
+Le changement de mot de passe dispose d’un formulaire dédié, avec mot de passe
+actuel, nouveau mot de passe et confirmation. Le mot de passe existant n’est jamais
+chargé ni prérempli. La politique reprend celle du backend ; les champs sont vidés
+après succès. Un ancien mot de passe incorrect conserve la session ouverte.
+
+`PUT /api/account/profile` et `PUT /api/account/password` relaient les routes
+`PUT /auth/profile` et `PUT /auth/password`. Les routes vérifient l’origine, le type
+JSON, la présence du cookie de session et la validité des champs. Le backend reste
+responsable de vérifier la signature du jeton et les autorisations. Le jeton et
+les champs privés ne sont jamais renvoyés au navigateur. Les messages d’erreur
+restent associés aux champs ; succès, erreurs et expiration de session utilisent
+les notifications existantes. Les formulaires empêchent les doubles soumissions.
+
 ## Qualité et formatage
 
 | Commande               | Usage                                                                 |
