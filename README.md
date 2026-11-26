@@ -605,6 +605,19 @@ conservent le statut HTTP 404 et le référencement `noindex` ; le lien de retou
 passe par l'accueil, qui oriente ensuite selon la session. Le composant d'erreur
 existant annonce aussi les échecs et la relance du chargement.
 
+## Fenêtres modales
+
+`src/components/Modals` regroupe `CreateTask`, `UpdateTask`, `CreateProject` et
+`UpdateProject`. La base `Modal` utilise un dialog natif pour le focus, Échap,
+l’arrière-plan inerte et le retour au contrôle d’ouverture. Le contenu reste
+accessible par défilement sur petit écran et au zoom.
+
+`EntityForm` partage les champs et la validation entre création et modification.
+`MultiSelect` utilise des cases à cocher ; `TaskStatusField` utilise des boutons
+radio. Les callbacks `onSubmit(values, { signal })` assurent la sauvegarde ; sans
+callback, l’action reste désactivée. Les erreurs conservent la saisie et les
+doubles soumissions sont bloquées. Aucun appel aux API n’est ajouté à cette étape.
+
 ## Qualité et formatage
 
 | Commande               | Usage                                                                 |
