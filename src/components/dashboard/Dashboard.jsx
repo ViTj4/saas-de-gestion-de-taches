@@ -1,6 +1,10 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { useUiStore } from '@/components/ApplicationStateProvider'
+import useCurrentUser from '@/components/account/use-current-user'
+import { useIsMutating } from '@tanstack/react-query'
+import { CREATE_PROJECT_MUTATION_KEY } from '@/lib/queries/projects'
 import Button from '@/components/Button'
 import Chips from '@/components/Chips'
 import Icon from '@/components/Icon'
@@ -12,16 +16,22 @@ import { filterTasks, sortTasksByPriority } from '@/lib/task-selectors'
 
 /** assignedTasks must come from an authorized source when the API is connected. */
 export default function Dashboard({
-  user,
+  user: initialUser,
   assignedTasks = [],
   onCreateProject,
   onViewTask,
 }) {
+  const { data: currentUser } = useCurrentUser()
+  const user = currentUser ?? initialUser
+  const openProjectCreation = useUiStore((state) => state.openProjectCreation)
+  const isCreatingProject =
+    useIsMutating({ mutationKey: CREATE_PROJECT_MUTATION_KEY }) > 0
   const { notify } = useToast()
   const generatedId = useId()
   const tasksPanelId = `${generatedId}-tasks`
   const tasksTitleId = `${generatedId}-title`
-  const [view, setView] = useState('list')
+  const view = useUiStore((state) => state.dashboardView)
+  const setView = useUiStore((state) => state.setDashboardView)
   const [searchQuery, setSearchQuery] = useState('')
   const sortedTasks = sortTasksByPriority(assignedTasks)
   const filteredTasks = filterTasks(sortedTasks, searchQuery)
@@ -30,10 +40,7 @@ export default function Dashboard({
 
   async function handleCreateProject() {
     if (typeof onCreateProject !== 'function') {
-      notify({
-        type: 'info',
-        message: 'La création de projet n’est pas encore disponible.',
-      })
+      openProjectCreation()
       return
     }
     try {
@@ -82,7 +89,11 @@ export default function Dashboard({
               : 'Voici un aperçu de vos projets et tâches'}
           </p>
         </div>
-        <Button size='compact' onClick={handleCreateProject}>
+        <Button
+          size='compact'
+          onClick={handleCreateProject}
+          disabled={isCreatingProject && typeof onCreateProject !== 'function'}
+        >
           <span aria-hidden={true}>+ </span>Créer un projet
         </Button>
       </header>

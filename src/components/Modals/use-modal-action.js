@@ -9,6 +9,8 @@ export default function useModalAction({
   onSuccess,
   successMessage,
   errorMessage,
+  shouldNotify = true,
+  getErrorMessage,
 }) {
   const { notify } = useToast()
   const requestRef = useRef(null)
@@ -32,12 +34,18 @@ export default function useModalAction({
       const result = await callback(value, { signal: controller.signal })
       if (controller.signal.aborted) return false
       onSuccess?.(result)
-      if (successMessage) notify({ type: 'success', message: successMessage })
+      if (shouldNotify && successMessage)
+        notify({ type: 'success', message: successMessage })
       return true
-    } catch {
+    } catch (failure) {
       if (controller.signal.aborted) return false
-      setError(errorMessage)
-      notify({ type: 'error', message: errorMessage })
+      const candidate = getErrorMessage?.(failure)
+      const message =
+        typeof candidate === 'string' && candidate.trim()
+          ? candidate
+          : errorMessage
+      setError(message)
+      if (shouldNotify) notify({ type: 'error', message })
       return false
     } finally {
       if (!controller.signal.aborted) setIsSubmitting(false)

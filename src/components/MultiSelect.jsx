@@ -13,6 +13,8 @@ export default function MultiSelect({
   error,
   placeholder = 'Choisir un ou plusieurs collaborateurs',
   name = 'collaborators',
+  searchContent,
+  emptyMessage = 'Aucun collaborateur disponible.',
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const generatedId = useId()
@@ -21,6 +23,8 @@ export default function MultiSelect({
   const controlId = `${generatedId}-control`
   const panelId = `${generatedId}-options`
   const errorId = `${generatedId}-error`
+  const emptyDescriptionId =
+    options.length === 0 && !searchContent ? `${generatedId}-empty` : undefined
   const containerRef = useRef(null)
   const triggerRef = useRef(null)
   const selectedNames = options
@@ -67,17 +71,11 @@ export default function MultiSelect({
         id={controlId}
         ref={triggerRef}
         type='button'
-        disabled={disabled || options.length === 0}
+        disabled={disabled || (options.length === 0 && !searchContent)}
         aria-labelledby={`${labelId} ${summaryId}`}
         aria-expanded={isOpen && !disabled}
         aria-controls={panelId}
-        aria-describedby={
-          error
-            ? errorId
-            : options.length === 0
-              ? `${generatedId}-empty`
-              : undefined
-        }
+        aria-describedby={error ? errorId : emptyDescriptionId}
         onClick={() => setIsOpen((previous) => !previous)}
         className={combineClassNames(
           'flex min-h-[3.375rem] w-full min-w-0 items-center justify-between gap-3 rounded-sm border bg-white px-4 py-3 text-left text-sm leading-6 disabled:cursor-not-allowed disabled:bg-background',
@@ -116,6 +114,12 @@ export default function MultiSelect({
         aria-label={label}
         className='mt-2 max-h-48 overflow-y-auto rounded-md border border-input-border bg-white p-2'
       >
+        {searchContent && <div className='mb-2 px-2 py-2'>{searchContent}</div>}
+        {searchContent && options.length === 0 && emptyMessage && (
+          <p className='px-2 py-2 text-sm leading-6 text-muted'>
+            {emptyMessage}
+          </p>
+        )}
         {options.map((option) => (
           <label
             key={option.value}
@@ -142,7 +146,7 @@ export default function MultiSelect({
           </label>
         ))}
       </div>
-      {options.length === 0 && (
+      {options.length === 0 && !searchContent && (
         <p
           id={`${generatedId}-empty`}
           className='mt-2 text-sm leading-5 text-muted'

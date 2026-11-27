@@ -1,74 +1,72 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { useToast } from '@/components/ToastProvider'
-import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
-import { ROUTES } from '@/lib/constants'
+import { useRef, useState }                      from 'react'
+import { useMutation, useQueryClient }           from '@tanstack/react-query'
+import { useApplicationState }                   from '@/components/ApplicationStateProvider'
+import { useToast }                              from '@/components/ToastProvider'
+import { HTTP_STATUS_CODES }                     from '@/lib/http-status-codes'
+import { CURRENT_USER_QUERY_KEY, updateAccount } from '@/lib/queries/account'
 
 export default function useAccountUpdate(kind) {
-  const lockRef = useRef(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [error, setError] = useState('')
-  const [fieldErrors, setFieldErrors] = useState({})
-  const { notify, notifyOnNextPage } = useToast()
+  const lockRef                            = useRef(false)
+  const [error, setError]                  = useState('')
+  const [fieldErrors, setFieldErrors]      = useState({})
+  const { notify }                         = useToast()
+  const queryClient                        = useQueryClient()
+  const { expireSession, isSessionEnding } = useApplicationState()
+  const mutation                           = useMutation({
+    mutationFn: (values) => updateAccount(kind, values),
+    retry     : false,
+    gcTime    : 0,
+  })
 
   async function submit(values) {
-    if (lockRef.current) return null
+    if (lockRef.current || isSessionEnding()) return null
     lockRef.current = true
-    setIsSubmitting(true)
     setError('')
     setFieldErrors({})
     try {
-      const response = await fetch(`/api/account/${kind}`, {
-        method: 'PUT',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      })
-      const result = await response.json()
-      if (response.status === HTTP_STATUS_CODES.UNAUTHORIZED) {
-        notifyOnNextPage({
-          type: 'info',
-          message: 'Votre session a expiré. Reconnectez-vous.',
-        })
-        window.location.replace(ROUTES.signIn)
-        return null
-      }
-      if (!response.ok || result.success !== true) {
-        const message =
-          typeof result.message === 'string'
-            ? result.message
-            : 'L’enregistrement a échoué. Réessayez.'
-        setError(message)
-        setFieldErrors(
-          result.errors && typeof result.errors === 'object'
-            ? result.errors
-            : {},
-        )
-        notify({ type: 'error', message })
-        return null
-      }
+      const result = await mutation.mutateAsync(values)
+      if (isSessionEnding()) return null
+      if (kind === 'profile')
+        queryClient.setQueryData(CURRENT_USER_QUERY_KEY, result.user)
       notify({
-        type: 'success',
+        type   : 'success',
         message:
           kind === 'password'
             ? 'Votre mot de passe a été modifié.'
-            : 'Vos informations ont été mises à jour.',
+            :  'Vos informations ont été mises à jour.',
       })
       return result
-    } catch {
-      const message = 'L’enregistrement a échoué. Réessayez.'
+    } catch (failure) {
+      if (isSessionEnding()) return null
+      if (failure.status === HTTP_STATUS_CODES.UNAUTHORIZED) {
+        await expireSession()
+        return null
+      }
+      const  message          =
+      typeof failure.status === 'number'
+          ? failure.message
+          :  'L’enregistrement a échoué. Réessayez.'
       setError(message)
+      setFieldErrors(failure.fieldErrors ?? {})
       notify({ type: 'error', message })
       return null
     } finally {
+        // Remove mutation variables, particularly passwords, as soon as the request settles.
+      mutation.reset()
       lockRef.current = false
-      setIsSubmitting(false)
     }
   }
   function clearErrors() {
     setError('')
     setFieldErrors({})
   }
-  return { submit, isSubmitting, error, fieldErrors, clearErrors }
+  return {
+    submit,
+    isSubmitting: mutation.isPending,
+    error,
+    fieldErrors,
+    clearErrors,
+  }
 }

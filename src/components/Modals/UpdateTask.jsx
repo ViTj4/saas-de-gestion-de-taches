@@ -9,6 +9,8 @@ export default function UpdateTask({
   task,
   collaborators = [],
   onSubmit,
+  shouldNotify = true,
+  getSubmissionError,
 }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title='Modifier une tâche'>
@@ -16,8 +18,11 @@ export default function UpdateTask({
         key={task?.id ?? 'task'}
         entityType='task'
         mode='update'
+        isDueDateRequired={false}
         entity={task}
         collaborators={collaborators}
+        shouldNotify={shouldNotify}
+        getSubmissionError={getSubmissionError}
         onSubmit={onSubmit}
         onSaved={onClose}
       />

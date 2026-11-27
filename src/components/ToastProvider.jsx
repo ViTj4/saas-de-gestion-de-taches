@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { createPortal } from 'react-dom'
 import Toast from '@/components/Toast'
 import {
   consumeNavigationToast,
@@ -47,7 +48,20 @@ export function useToast() {
   return context
 }
 
+export function useToastDialogRegistration() {
+  return useContext(ToastContext)?.registerDialog
+}
+
 export default function ToastProvider({ children }) {
+  const [dialogs, setDialogs] = useState([])
+  const registerDialog = useCallback((dialog) => {
+    setDialogs((previous) => [
+      ...previous.filter((item) => item !== dialog),
+      dialog,
+    ])
+    return () =>
+      setDialogs((previous) => previous.filter((item) => item !== dialog))
+  }, [])
   const [notifications, setNotifications] = useState([])
   const [announcement, setAnnouncement] = useState(null)
   const nextId = useRef(0)
@@ -124,12 +138,12 @@ export default function ToastProvider({ children }) {
   }, [notify])
 
   const context = useMemo(
-    () => ({ notify, dismiss, notifyOnNextPage }),
-    [notify, dismiss, notifyOnNextPage],
+    () => ({ notify, dismiss, notifyOnNextPage, registerDialog }),
+    [notify, dismiss, notifyOnNextPage, registerDialog],
   )
-  return (
-    <ToastContext.Provider value={context}>
-      {children}
+  const notificationTarget = dialogs[dialogs.length - 1]
+  const notificationContent = (
+    <>
       <div role='status' aria-atomic={true} className='sr-only'>
         {announcement && announcement.type !== 'error' && (
           <span key={announcement.id}>
@@ -161,6 +175,14 @@ export default function ToastProvider({ children }) {
           </ol>
         </aside>
       )}
+    </>
+  )
+  return (
+    <ToastContext.Provider value={context}>
+      {children}
+      {notificationTarget
+        ? createPortal(notificationContent, notificationTarget)
+        : notificationContent}
     </ToastContext.Provider>
   )
 }

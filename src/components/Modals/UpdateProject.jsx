@@ -9,6 +9,11 @@ export default function UpdateProject({
   project,
   collaborators = [],
   onSubmit,
+  shouldNotify = true,
+  getSubmissionError,
+  collaboratorSearch,
+  collaboratorEmptyMessage,
+  onContributorsChange,
 }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title='Modifier un projet'>
@@ -18,6 +23,11 @@ export default function UpdateProject({
         mode='update'
         entity={project}
         collaborators={collaborators}
+        collaboratorSearch={collaboratorSearch}
+        collaboratorEmptyMessage={collaboratorEmptyMessage}
+        onContributorsChange={onContributorsChange}
+        shouldNotify={shouldNotify}
+        getSubmissionError={getSubmissionError}
         onSubmit={onSubmit}
         onSaved={onClose}
       />

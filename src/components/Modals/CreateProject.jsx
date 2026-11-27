@@ -9,6 +9,11 @@ export default function CreateProject({
   initialValues,
   collaborators = [],
   onSubmit,
+  shouldNotify = true,
+  collaboratorSearch,
+  collaboratorEmptyMessage,
+  onContributorsChange,
+  getSubmissionError,
 }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title='Créer un projet'>
@@ -18,6 +23,11 @@ export default function CreateProject({
         entity={initialValues}
         collaborators={collaborators}
         onSubmit={onSubmit}
+        getSubmissionError={getSubmissionError}
+        shouldNotify={shouldNotify}
+        collaboratorSearch={collaboratorSearch}
+        collaboratorEmptyMessage={collaboratorEmptyMessage}
+        onContributorsChange={onContributorsChange}
         onSaved={onClose}
       />
     </Modal>

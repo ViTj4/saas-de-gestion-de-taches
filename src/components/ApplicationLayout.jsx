@@ -1,6 +1,14 @@
 'use client'
 
+import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
+import ApplicationStateProvider, {
+  useApplicationState,
+} from '@/components/ApplicationStateProvider'
+import useCurrentUser from '@/components/account/use-current-user'
+import { useToast } from '@/components/ToastProvider'
+import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
+import ProjectCreationDialog from '@/components/projects/ProjectCreationDialog'
 import Footer from '@/components/Footer'
 import Menu from '@/components/Menu'
 import UserMenu from '@/components/UserMenu'
@@ -18,12 +26,35 @@ const APPLICATION_MENU_ITEMS = Object.freeze([
     label: 'Projets',
     href: ROUTES.projects,
     icon: 'folder',
-    disabled: true,
   }),
 ])
 
 /** Navigation availability follows implemented routes; session checks belong on the server. */
-export default function ApplicationLayout({ children, user }) {
+function ApplicationContent({ children }) {
+  const profile = useCurrentUser()
+  const user = profile.data
+  const { expireSession, isSessionEnding } = useApplicationState()
+  const { notify } = useToast()
+  useEffect(() => {
+    if (!profile.error || isSessionEnding()) return
+    if (
+      profile.error.status === HTTP_STATUS_CODES.UNAUTHORIZED ||
+      profile.error.status === HTTP_STATUS_CODES.FORBIDDEN
+    ) {
+      expireSession().catch(() => window.location.replace(ROUTES.signIn))
+      return
+    }
+    notify({
+      type: 'error',
+      message: 'Le profil n’a pas pu être actualisé. Réessayez ultérieurement.',
+    })
+  }, [
+    profile.error,
+    profile.errorUpdatedAt,
+    expireSession,
+    isSessionEnding,
+    notify,
+  ])
   const pathname = usePathname()
   const activeItem = APPLICATION_MENU_ITEMS.find(
     (item) => pathname === item.href || pathname?.startsWith(`${item.href}/`),
@@ -40,6 +71,15 @@ export default function ApplicationLayout({ children, user }) {
       />
       <div className='min-w-0 flex-1'>{children}</div>
       <Footer />
+      <ProjectCreationDialog />
     </div>
+  )
+}
+
+export default function ApplicationLayout({ children, user }) {
+  return (
+    <ApplicationStateProvider key={user.id} user={user}>
+      <ApplicationContent>{children}</ApplicationContent>
+    </ApplicationStateProvider>
   )
 }

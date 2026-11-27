@@ -1,13 +1,9 @@
-import { TASK_STATUSES } from '@/lib/task-selectors'
-
-export const TASK_STATUS_OPTIONS = Object.freeze(
-  TASK_STATUSES.map((status) =>
-    Object.freeze({
-      ...status,
-      label: status.id === 'done' ? 'Terminée' : status.label,
-    }),
-  ),
-)
+import { validateProjectDetails } from '@/lib/project-validation'
+import {
+  DEFAULT_TASK_PRIORITY,
+  TASK_PRIORITIES,
+  normalizeTaskPriority,
+} from '@/lib/task-priorities'
 
 function getText(value) {
   return typeof value === 'string' ? value.trim() : ''
@@ -34,8 +30,12 @@ export function getCollaboratorOptions(collaborators = []) {
           String(person.id),
           {
             value: String(person.id),
+            ...(person.disabled ? { disabled: true } : {}),
             label:
-              getText(person.name) || getText(person.email) || 'Collaborateur',
+              getText(person.label) ||
+              getText(person.name) ||
+              getText(person.email) ||
+              'Collaborateur',
           },
         ]),
     ).values(),
@@ -60,7 +60,9 @@ export function createTaskValues(task = {}) {
     assigneeIds: getIds(
       task.assigneeIds ?? task.assignees?.map((person) => person.id),
     ),
-    statusId: getText(task.statusId ?? task.status?.id) || 'todo',
+    priority: normalizeTaskPriority(
+      task.priority === undefined ? DEFAULT_TASK_PRIORITY : task.priority,
+    ),
   }
 }
 
@@ -86,17 +88,25 @@ export function validateEntityValues(
   if (!getText(values.description))
     errors.description = 'Renseignez une description.'
   const isTask = entityType === 'task'
+  if (!isTask) Object.assign(errors, validateProjectDetails(values))
   if (isTask) {
+    if (getText(values.title).length < 2 || getText(values.title).length > 200)
+      errors.title = 'Le titre doit contenir entre 2 et 200 caractères.'
+    if (getText(values.description).length > 1000)
+      errors.description =
+        'La description ne doit pas dépasser 1 000 caractères.'
     if (isDueDateRequired && !values.dueDate)
       errors.dueDate = 'Renseignez une échéance.'
     else if (values.dueDate && !isValidDateInput(values.dueDate))
       errors.dueDate = 'Renseignez une date valide.'
-    if (!TASK_STATUS_OPTIONS.some((status) => status.id === values.statusId))
-      errors.statusId = 'Choisissez un statut valide.'
+    if (!TASK_PRIORITIES.some((priority) => priority.value === values.priority))
+      errors.priority = 'Choisissez une priorité valide.'
   }
   const selectionName = isTask ? 'assigneeIds' : 'contributorIds'
   const allowedIds = new Set(
-    getCollaboratorOptions(collaborators).map((person) => person.value),
+    getCollaboratorOptions(
+      collaborators.filter((person) => person && person.isAvailable !== false),
+    ).map((person) => person.value),
   )
   if (
     !Array.isArray(values[selectionName]) ||
@@ -121,8 +131,8 @@ export function normalizeAiTasks(result, collaborators = []) {
       )
     )
       throw new Error('Invalid assignee identifier.')
-    if (task.statusId !== undefined && typeof task.statusId !== 'string')
-      throw new Error('Invalid task status.')
+    if (task.priority !== undefined && typeof task.priority !== 'string')
+      throw new Error('Invalid task priority.')
     if (task.dueDate !== undefined && typeof task.dueDate !== 'string')
       throw new Error('Invalid task due date.')
     const values = createTaskValues(task)
