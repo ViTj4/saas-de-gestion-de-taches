@@ -38,6 +38,31 @@ export async function handleSaveTask(request, { projectId, taskId }) {
     dueDate: values.dueDate ? `${values.dueDate}T00:00:00.000Z` : null,
     assigneeIds: [...new Set(values.assigneeIds)],
   }
+  if (taskId) {
+    const current = await requestBackend(
+      `/projects/${projectId}/tasks/${taskId}`,
+      { token },
+    )
+    if (!current.ok)
+      return failureResponse(
+        current,
+        'La tâche n’a pas pu être chargée avant modification.',
+      )
+    try {
+      const task = mapProjectTask(current.data?.task, projectId)
+      if (task.id !== taskId) throw new Error('Invalid task ID.')
+      const previousIds = task.assignees.map((person) => person.id).sort()
+      const nextIds = [...body.assigneeIds].sort()
+      // The backend recreates assignments when this field is present, resetting their dates.
+      if (JSON.stringify(previousIds) === JSON.stringify(nextIds))
+        delete body.assigneeIds
+    } catch {
+      return jsonResponse(
+        { success: false, message: 'Le service a renvoyé une tâche invalide.' },
+        HTTP_STATUS_CODES.BAD_GATEWAY,
+      )
+    }
+  }
   // Status is deliberately absent: changing priority must preserve progress.
   const result = await requestBackend(
     `/projects/${projectId}/tasks${taskId ? `/${taskId}` : ''}`,

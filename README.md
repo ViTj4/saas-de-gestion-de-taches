@@ -84,15 +84,16 @@ affiche l’abricot comme avatar par défaut.
 
 Les tâches restent dans leur état vide jusqu'au raccordement des données de
 Dashboard, sans projet ni tâche de démonstration. Le groupe `(application)`
-partage le menu et le footer via `ApplicationLayout`. L'entrée « Projets » reste
-désactivée jusqu'à la réalisation de sa route.
+partage le menu et le footer via `ApplicationLayout`. L’entrée « Projets »
+ouvre la route protégée `/projects`.
 
 `Dashboard` reçoit `user`, `assignedTasks`, `onCreateProject` et `onViewTask`.
 Le serveur devra fournir uniquement les tâches autorisées et assignées à
-l'utilisateur connecté. Les actions sans callback affichent un message
-explicite d'indisponibilité. Aucun écran de création ou de détail n'est ajouté.
+l'utilisateur connecté. « Créer un projet » ouvre la modale de création connectée
+à l’API. Le détail d’une tâche reste à réaliser ; son action sans callback affiche
+un message explicite d’indisponibilité.
 
-- La vue Liste trie les tâches par priorité : `high`, `medium`, puis `low`.
+- La vue Liste trie les tâches par priorité : `URGENT`, `HIGH`, `MEDIUM`, puis `LOW`.
   Les priorités absentes ou inconnues viennent ensuite ; l'ordre initial est
   conservé entre tâches de même priorité.
 - La recherche porte sur le titre, la description et le nom du projet, sans
@@ -356,8 +357,8 @@ prévient une soumission accidentelle de formulaire.
 
 `Menu.jsx` compose le logo, les liens `MenuItems` et l'avatar utilisateur.
 Les liens par défaut ciblent `/dashboard` et `/projects`. `ApplicationLayout`
-l'utilise dans l'espace authentifié et désactive l'entrée Projets jusqu'à sa
-réalisation. Il n'est pas ajouté aux pages de connexion ou d'inscription et
+l’utilise dans l’espace authentifié avec les deux destinations actives.
+Il n’est pas ajouté aux pages de connexion ou d’inscription et
 ne vérifie pas l'authentification à lui seul.
 
 ```jsx
@@ -521,7 +522,9 @@ invalides ou négatifs sont ramenés à zéro et les tâches terminées ne dépa
 pas le total. Sans tâche, la progression vaut 0 %. Les membres utilisent
 `{ id, name, initials? }` ; le propriétaire est placé en premier et identifié
 par son libellé. Le titre devient un lien Next.js si `href` est fourni.
-`headingLevel` vaut 2 par défaut.
+`headingLevel` vaut 2 par défaut. `variant='compact'` adapte les espacements et
+la typographie à une grille. `isProgressAvailable={false}` remplace les compteurs
+et la barre par une explication lorsque la progression ne peut pas être calculée.
 
 Les cartes restent dans le flux, avec des textes et équipes qui peuvent revenir
 à la ligne. `Icon.jsx` mutualise les icônes décoratives et réutilise les SVG de
@@ -593,6 +596,10 @@ concernés, et les brouillons sont conservés en cas d'échec.
   L'apparition ne déplace pas le focus et n'ajoute pas une seconde annonce aux
   mêmes messages de formulaire.
 
+Lorsqu’une modale est ouverte, les notifications sont rendues dans le `dialog`
+actif par un portail React. Elles restent visibles, accessibles au clavier et
+annoncées malgré l’inertie native du reste de la page.
+
 `notifyOnNextPage({ type, message })` conserve uniquement un message d'affichage
 dans `sessionStorage` pour une navigation complète, puis le consomme et le supprime
 après hydratation. Il sert aux confirmations de connexion, d'inscription et de
@@ -608,8 +615,8 @@ existant annonce aussi les échecs et la relance du chargement.
 
 ## Fenêtres modales
 
-Les six interfaces sont dans `src/components/Modals` : `CreateTask`, `UpdateTask`,
-`CreateProject`, `UpdateProject`, `CreateAiTask` et `AiTasksList`.
+Les modales sont dans `src/components/Modals` : `CreateTask`, `UpdateTask`,
+`CreateProject`, `UpdateProject`, `CreateAiTask`, `AiTasksList` et `DeleteTask`.
 
 `Modal` utilise un élément `dialog` natif : arrière-plan inerte, focus contenu,
 fermeture par Échap, croix ou clic sur l’arrière-plan et restitution du focus au
@@ -619,16 +626,18 @@ Les formulaires sont réinitialisés à chaque ouverture.
 
 `EntityForm` partage les champs de création et de modification. `MultiSelect`
 utilise un bouton de dépliage et des cases à cocher natives pour sélectionner les
-collaborateurs sans raccourcis clavier propres aux listes de bureau. Le statut
-repose sur un groupe de boutons radio, dont la sélection reste identifiable sans
-la couleur. Les champs requis sont validés et associés à leurs messages.
+collaborateurs sans raccourcis clavier propres aux listes de bureau. La priorité
+utilise `PrioritySelect` : sélecteur avec chevrons et égalité, libellés visibles et
+navigation au clavier. Les valeurs suivent le backend : `URGENT`, `HIGH`, `MEDIUM`,
+`LOW`. La priorité par défaut est `MEDIUM`. Les champs requis sont validés et associés à leurs messages.
 L’enregistrement d’une modification reste désactivé tant que les valeurs n’ont pas
 changé. Les dates passées restent autorisées pour éditer une tâche en retard.
 
-Ces composants fournissent uniquement des interfaces et des callbacks : ils
-n’appellent aucune API. Sans callback, l’action correspondante est désactivée et
-une explication est affichée. Ils nécessitent le `ToastProvider` déjà installé à
-la racine de l’application. Aucun nouvel écran ou déclencheur de page n’est ajouté.
+Ces composants restent des interfaces génériques à callbacks, sans appel réseau
+interne. `ProjectCreationDialog` connecte `CreateProject` à l’API depuis le
+Dashboard et la page des projets. Les autres opérations restent à raccorder.
+Sans callback, une action est désactivée et une explication est affichée.
+Les modales nécessitent le `ToastProvider` installé à la racine de l’application.
 
 | Propriété                        | Contrat                                                                                                                                |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -641,15 +650,17 @@ la racine de l’application. Aucun nouvel écran ou déclencheur de page n’es
 | `initialTasks`                   | Propositions initiales de `AiTasksList`, copiées sans modifier le tableau reçu.                                                        |
 
 Les tâches transmises au callback ont les champs `title`, `description`, `dueDate`
-(date `YYYY-MM-DD`), `assigneeIds` (identifiants sous forme de chaînes) et `statusId`
-(`todo`, `in-progress` ou `done`). Les projets ont `title`, `description` et
+(date `YYYY-MM-DD`), `assigneeIds` (identifiants sous forme de chaînes) et `priority`
+(`LOW`, `MEDIUM`, `HIGH` ou `URGENT`). Les projets ont `title`, `description` et
 `contributorIds`. L’identifiant de l’entité à modifier reste connu du parent ; les
 callbacks de mise à jour peuvent le capturer dans leur closure. Les sélections
 sont facultatives ; titre et description sont requis, ainsi que l’échéance d’une
-tâche créée ou modifiée manuellement.
+tâche créée manuellement. L’échéance reste facultative lors d’une modification,
+pour pouvoir éditer les tâches existantes sans date.
 
 `CreateAiTask` passe automatiquement à `AiTasksList` après une génération valide.
-Les propositions IA peuvent omettre l’échéance et les personnes assignées. Leur
+Les propositions IA peuvent omettre l’échéance, les personnes assignées et la
+priorité ; une priorité absente prend la valeur `MEDIUM`. Leur
 validation vérifie les champs reçus avant de les afficher. La liste réutilise
 `TasksList` dans sa variante minimale : retrait local, modification dans la même
 fenêtre, annulation de la modification et ajout groupé. Une nouvelle génération
@@ -688,6 +699,21 @@ export default function ProjectActions({ collaborators, onCreateProject }) {
 }
 ```
 
+La création, la modification et la révision des propositions IA partagent la même
+priorité. Le callback ne transmet plus `statusId` : la création laisse le backend
+initialiser le statut et une modification de priorité ne modifie pas l’avancement.
+Les statuts du Kanban restent distincts de la priorité. Le Dashboard trie les tâches
+par `URGENT`, `HIGH`, `MEDIUM`, puis `LOW`, avec un ordre stable à priorité égale ;
+les anciennes valeurs en minuscules restent reconnues. Une priorité inconnue est
+refusée par les formulaires et classée après les priorités connues dans les listes.
+
+Le sélecteur propose uniquement les quatre valeurs autorisées par le backend,
+même si la capture Jira comporte cinq niveaux. Flèches, Début/Fin, Entrée, Espace,
+Tab et saisie d’un libellé permettent de parcourir puis valider les options ; Échap
+annule l’exploration et ferme uniquement le sélecteur, avant de fermer la modale
+sur un second appui. Les icônes sont décoratives et le choix reste lisible sans
+couleur. Le contrat des autres champs de formulaire reste inchangé.
+
 ## Compte utilisateur
 
 La route protégée `/mon-compte` est accessible depuis le menu de l’avatar. Le menu
@@ -718,6 +744,192 @@ responsable de vérifier la signature du jeton et les autorisations. Le jeton et
 les champs privés ne sont jamais renvoyés au navigateur. Les messages d’erreur
 restent associés aux champs ; succès, erreurs et expiration de session utilisent
 les notifications existantes. Les formulaires empêchent les doubles soumissions.
+
+## Gestion des états
+
+L’application utilise trois niveaux complémentaires :
+
+| Données                  | Responsable    | Usage actuel                                                                                |
+| ------------------------ | -------------- | ------------------------------------------------------------------------------------------- |
+| Données serveur          | TanStack Query | Profil, projets et recherche de collaborateurs ; mutations du compte et création de projet. |
+| État d’interface partagé | Zustand        | Vue Liste/Kanban du Dashboard et ouverture de la modale de création de projet.              |
+| État local               | React          | Saisie, validation, erreurs de champ, recherche, dropdowns et brouillons des modales.       |
+
+`ApplicationStateProvider.jsx` est installé dans le layout authentifié et sa clé
+est l’identifiant utilisateur. Chaque instance crée son propre `QueryClient` et
+son propre store ; aucune instance mutable n’est partagée entre requêtes serveur.
+Une frontière Suspense reste sous le provider. Le profil validé côté serveur
+initialise le cache : le premier affichage n’ajoute pas de chargement côté client.
+Les gardes serveur et le cookie HttpOnly continuent de contrôler l’accès.
+
+`src/lib/query-client.js` configure une fraîcheur de 60 secondes. Les lectures en
+erreur réseau ou serveur sont réessayées une fois ; les erreurs HTTP 4xx et les
+écritures ne sont pas réessayées automatiquement. Une lecture périmée peut être
+actualisée à la reprise de visibilité ou à une nouvelle utilisation. Le nouveau
+`GET /api/account/profile` relaie le backend côté serveur et ne renvoie que les
+champs publics du profil avec `Cache-Control: no-store`.
+
+`src/lib/queries/account.js` sépare les appels réseau des composants et définit
+la clé de cache `['account', 'profile']`. `useCurrentUser` partage cette donnée
+entre le menu, le Dashboard et le compte. `useAccountUpdate` utilise `useMutation`
+et met à jour ce cache avec la réponse validée, sans recharger la page ni copier
+le profil dans Zustand. Les formulaires gardent un instantané local pour comparer
+la saisie et préserver un brouillon lorsqu’une lecture se réactualise.
+
+`src/stores/ui-store.js` expose la factory `createUiStore` et les actions
+`setDashboardView`, `openProjectCreation`, `closeProjectCreation` et `reset`. Les consommateurs utilisent `useUiStore(selector)`
+pour ne sélectionner que l’état nécessaire. Le store ne contient ni données
+métier, ni identifiants de session, ni mots de passe. Il n’utilise aucun stockage
+persistant : un rechargement complet ou une nouvelle session repart en vue Liste.
+Les notifications conservent leur Context existant.
+
+La déconnexion et l’expiration de session annulent les lectures en cours, vident
+les caches Query et réinitialisent Zustand avant une navigation complète. Les
+mutations tardives sont ignorées lorsque la session se termine. Le démontage du
+provider libère aussi les états de son utilisateur, y compris en mode Strict. Le cache des
+mutations a `gcTime: 0` et les mutations sont réinitialisées dès leur résolution
+pour libérer leurs variables, notamment les mots de passe. Aucun cache n’est
+persisté dans localStorage ou sessionStorage.
+
+TanStack Query impose `new QueryClient()` via son API ; le code applicatif conserve
+une architecture fonctionnelle et ne déclare aucune classe personnalisée. Les
+données de projets suivent ce découpage ; les tâches du Dashboard restent à
+raccorder à leur API.
+
+## Projets
+
+La route protégée `/projects` affiche « Mes projets » avec les données du compte
+connecté : grille de trois cartes sur ordinateur, deux sur tablette et une sur
+mobile. `Projects.jsx` réutilise `CardProject` et propose des états de chargement,
+d’erreur avec nouvelle tentative, et une liste vide sans données de démonstration.
+Les cartes indiquent le propriétaire, les membres dédupliqués et la progression.
+Cliquer sur une carte ouvre la route protégée `/projects/[projectId]`. Les avatars
+restent accessibles au survol et au clavier pour consulter le nom complet.
+
+« Créer un projet » est disponible depuis cette page et le Dashboard. Le contrôleur
+`ProjectCreationDialog.jsx` relie la modale générique `CreateProject` à TanStack
+Query. La recherche de contributeurs commence après deux caractères, avec un délai
+de 300 ms. Les sélections restent disponibles lorsque la recherche change ; le
+propriétaire est inclus automatiquement dans l’équipe. Titre et description sont
+requis : titre de 2 à 100 caractères, description de 500 caractères maximum.
+
+Les routes Next servent de relais authentifié ; `BACKEND_URL` reste côté serveur :
+
+| Route Next                      | Route backend               | Usage                                                         |
+| ------------------------------- | --------------------------- | ------------------------------------------------------------- |
+| `GET /api/projects`             | `GET /projects`             | Liste des projets accessibles.                                |
+| `POST /api/projects`            | `POST /projects`            | Création avec `name`, `description`, `contributors` (emails). |
+| `GET /api/users/search?query=…` | `GET /users/search?query=…` | Recherche de collaborateurs inscrits.                         |
+
+Les valeurs `title` et `contributorIds` de la modale sont converties en `name` et
+en emails à l’envoi. Les routes contrôlent la session et les données ; une écriture
+vérifie aussi l’origine et le type JSON. Le backend conserve la responsabilité des
+autorisations. Les réponses utilisent `Cache-Control: no-store` et ne contiennent
+ni jeton ni champs privés.
+
+Le backend ne fournit que le nombre total de tâches dans sa liste. Pour les
+projets non vides, le relais charge les détails par groupes de quatre requêtes
+simultanées afin de compter les tâches `DONE`. Si ce détail manque, la carte
+indique « Progression indisponible » et propose une actualisation, sans afficher
+un pourcentage inventé. Un projet sans tâche affiche 0/0 et 0 %.
+
+`src/lib/queries/projects.js` expose les clés `['projects']`,
+`['projects', 'create']` et `['users', 'search', query]`. Une création confirmée met
+à jour la liste en cache, puis l’invalide pour retrouver les données serveur. Les
+doubles soumissions sont bloquées et les écritures ne sont pas réessayées
+automatiquement. Fermer une modale après l’envoi ne peut pas annuler une création
+serveur : la mutation continue et actualise la liste, avec une notification de
+succès ou d’erreur. Un échec conserve la saisie si la modale reste ouverte.
+
+### Tâches d’un projet
+
+`ProjectDetails.jsx` affiche le titre, la description, les contributeurs et la
+liste détaillée des tâches. `ProjectContributors` compose les avatars et tags ;
+`TasksList` et `TaskItem` affichent les échéances, personnes assignées et commentaires.
+Les tâches sont triées par priorité et filtrables par statut et par recherche
+insensible aux accents. Le statut `CANCELLED` reste visible sous « Annulée ».
+Les filtres et le brouillon de modale restent dans l’état local React.
+
+`GET /api/projects/[projectId]` vérifie la session et l’identifiant, puis relaie
+`GET /projects/{id}` et `GET /projects/{id}/tasks`. Le second appel est nécessaire :
+le détail du projet ne contient pas les assignations et commentaires des tâches.
+Le relais valide et projette les données publiques. TanStack Query utilise la clé
+`['projects', projectId]`. Les états vides, erreurs avec nouvelle tentative et
+refus d’accès ont une présentation dédiée ; une session expirée renvoie à la connexion.
+Le lien « Modifier » du projet est réservé au rôle `ADMIN` fourni par le backend.
+
+`ProjectTaskDialogs.jsx` réutilise les modales de création, modification et IA.
+L’écran accepte les callbacks `onCreateTask`, `onUpdateTask`, `onDeleteTask`,
+`onCommentSubmit`, `onUpdateProject`, `onGenerateTasks` et `onCreateAiTasks`.
+Les opérations disponibles du backend sont raccordées via `useProjectActions` et
+`src/lib/queries/project-actions.js` :
+
+| Route Next                                               | Opération                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------ |
+| `POST /api/projects/[projectId]/tasks`                   | Créer une tâche.                                             |
+| `PUT /api/projects/[projectId]/tasks/[taskId]`           | Modifier une tâche sans changer son statut.                  |
+| `DELETE /api/projects/[projectId]/tasks/[taskId]`        | Supprimer une tâche après confirmation.                      |
+| `POST /api/projects/[projectId]/tasks/[taskId]/comments` | Publier un commentaire de 2 000 caractères maximum.          |
+| `PUT /api/projects/[projectId]`                          | Modifier les informations et synchroniser les contributeurs. |
+
+Les écritures contrôlent l’origine, la session, le type JSON et les données avant
+le relais au backend. Les titres de tâche contiennent de 2 à 200 caractères ; la
+description reste requise dans l’interface, avec 1 000 caractères maximum. Les
+échéances des formulaires deviennent des dates ISO UTC à l’envoi. La création
+requiert une échéance ; la modification autorise une date vide. La priorité reste
+indépendante du statut. Une ancienne assignation à une personne retirée du projet
+reste visible dans l’éditeur afin de pouvoir la retirer avant d’enregistrer.
+
+La modale de modification du projet réutilise la recherche de contributeurs de
+la création ; le propriétaire reste sélectionné et ne peut pas être retiré.
+Le serveur relaie les informations par `PUT /projects/{id}`, les ajouts par
+`POST /projects/{id}/contributors` et les retraits par
+`DELETE /projects/{id}/contributors/{userId}`. Ces routes ne forment pas une
+transaction atomique : un échec peut laisser une partie des changements appliquée.
+L’interface conserve alors le brouillon, annonce l’échec et recharge l’état réel.
+Une nouvelle tentative explicite compare à nouveau les membres présents.
+
+Les mutations TanStack Query ne sont pas réessayées automatiquement. Elles
+bloquent les doubles soumissions et invalident les lectures des projets après
+résolution, y compris en cas d’échec potentiellement partiel. Fermer la modale
+n’annule pas une écriture serveur ; les notifications et l’actualisation continuent.
+La suppression possède une confirmation et restitue le focus à la liste si la
+tâche a disparu. Les callbacks des modales laissent le contrôleur connecté annoncer
+les succès et erreurs, pour éviter les notifications en double. Les caches et
+états de la session restent isolés par utilisateur.
+
+La modale IA est accessible, mais sa génération reste désactivée : le backend
+ne fournit pas actuellement de route correspondante. Aucun résultat IA ni donnée
+métier n’est simulé dans l’application.
+
+### Calendrier des tâches
+
+Le bouton Calendrier affiche `TaskCalendar.jsx`. Les vues Jour, Semaine et Mois,
+les commandes précédent/suivant, Aujourd’hui et le choix natif de date ou de mois
+partagent les filtres de recherche et de statut de la liste. Le passage Liste /
+Calendrier conserve la période choisie. Cliquer sur une tâche ouvre son éditeur.
+Sur mobile, un agenda présente les mêmes périodes sans comprimer sept colonnes.
+
+Le relais conserve `assignedAt` sur chaque personne assignée et calcule
+`firstAssignedAt`, la plus ancienne date parmi les affectations actuelles.
+Le calendrier représente cette **période d’affectation**, jusqu’à `dueDate`, et
+non une date de début planifiée. Les périodes traversant plusieurs semaines sont
+segmentées ; leurs chevauchements occupent des lignes distinctes. Les jours sont
+calculés en UTC pour éviter les décalages dus à l’heure d’été. La date civile
+d’affectation et le repère Aujourd’hui utilisent le fuseau Europe/Paris.
+
+Sans affectation, la tâche apparaît uniquement à son échéance. Sans échéance,
+elle reste dans une section dédiée. Si la réaffectation est postérieure à
+l’échéance, la tâche apparaît à son échéance avec une explication accessible.
+Le backend recrée les affectations lors d’un changement de personnes : la période
+peut donc changer. Pour préserver les dates lors d’une modification de texte ou
+de priorité, le relais lit la tâche actuelle et omet `assigneeIds` du PUT si
+l’ensemble des personnes assignées reste identique.
+
+La page `/projects/[projectId]` lit `params` dans un composant asynchrone placé
+sous une frontière `Suspense` locale, avec un état de chargement statique. Cette
+frontière permet la navigation instantanée entre les pages, même lorsque le
+layout partagé est déjà affiché. La configuration Instant reste active.
 
 ## Qualité et formatage
 

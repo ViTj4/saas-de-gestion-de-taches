@@ -11,7 +11,7 @@ import Chips from '@/components/Chips'
 import IconButtons from '@/components/IconButtons'
 import Input from '@/components/Input'
 import TasksList from '@/components/TasksList'
-
+import TaskCalendar from '@/components/calendar/TaskCalendar'
 import { useToast } from '@/components/ToastProvider'
 import ProjectContributors from '@/components/projects/ProjectContributors'
 import ProjectTaskDialogs from '@/components/projects/ProjectTaskDialogs'
@@ -43,6 +43,7 @@ export default function ProjectDetails({
   const { notify, dismiss } = useToast()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  const [view, setView] = useState('list')
   const [dialog, setDialog] = useState(null)
   useEffect(() => {
     if (!query.error || isSessionEnding()) return undefined
@@ -208,7 +209,9 @@ export default function ProjectDetails({
                   Tâches
                 </h2>
                 <p className='mt-1 text-sm leading-6 text-muted'>
-                  Par ordre de priorité
+                  {view === 'calendar'
+                    ? 'Vue calendrier'
+                    : 'Par ordre de priorité'}
                 </p>
               </div>
               <div className='flex w-full min-w-0 flex-wrap items-center gap-3 xl:flex-1 xl:justify-end'>
@@ -217,19 +220,17 @@ export default function ProjectDetails({
                   aria-label='Affichage des tâches'
                   className='flex max-w-full flex-wrap gap-2'
                 >
-                  <Chips icon='tasks' isSelected>
+                  <Chips
+                    icon='tasks'
+                    isSelected={view === 'list'}
+                    onClick={() => setView('list')}
+                  >
                     Liste
                   </Chips>
                   <Chips
                     icon='calendar'
-
-                    onClick={() =>
-                      notify({
-                        type: 'info',
-                        message:
-                          'La vue calendrier sera disponible prochainement.',
-                      })
-                    }
+                    isSelected={view === 'calendar'}
+                    onClick={() => setView('calendar')}
                   >
                     Calendrier
                   </Chips>
@@ -258,21 +259,27 @@ export default function ProjectDetails({
                 />
               </div>
             </div>
-
-            <TasksList
-              tasks={filteredTasks}
-              variant='detailed'
-              currentUser={user}
-              onEditTask={(task) => setDialog({ type: 'edit', task })}
-              onDeleteTask={(task) => setDialog({ type: 'delete', task })}
-              onCommentSubmit={onCommentSubmit ?? actions.createComment}
-              emptyMessage={
-                hasFilters
-                  ? 'Aucune tâche ne correspond à vos filtres.'
-                  : 'Aucune tâche pour le moment. Créez votre première tâche pour organiser ce projet.'
-              }
-            />
-
+            <div hidden={view !== 'list'}>
+              <TasksList
+                tasks={filteredTasks}
+                variant='detailed'
+                currentUser={user}
+                onEditTask={(task) => setDialog({ type: 'edit', task })}
+                onDeleteTask={(task) => setDialog({ type: 'delete', task })}
+                onCommentSubmit={onCommentSubmit ?? actions.createComment}
+                emptyMessage={
+                  hasFilters
+                    ? 'Aucune tâche ne correspond à vos filtres.'
+                    : 'Aucune tâche pour le moment. Créez votre première tâche pour organiser ce projet.'
+                }
+              />
+            </div>
+            <div hidden={view !== 'calendar'}>
+              <TaskCalendar
+                tasks={filteredTasks}
+                onSelectTask={(task) => setDialog({ type: 'edit', task })}
+              />
+            </div>
             {hasFilters && (
               <Button
                 variant='link'
@@ -284,7 +291,12 @@ export default function ProjectDetails({
                 Réinitialiser les filtres
               </Button>
             )}
-            <p role='status' aria-atomic={true} className='sr-only'>
+            <p
+              role='status'
+              aria-atomic={true}
+              className='sr-only'
+              hidden={view !== 'list'}
+            >
               {filteredTasks.length} tâche
               {filteredTasks.length !== 1 ? 's' : ''} affichée
               {filteredTasks.length !== 1 ? 's' : ''}
