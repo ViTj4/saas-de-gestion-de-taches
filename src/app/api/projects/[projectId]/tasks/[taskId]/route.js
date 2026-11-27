@@ -1,0 +1,12 @@
+import {
+  handleSaveTask,
+  handleDeleteTask,
+} from '@/lib/server/project-action-handlers'
+
+export async function PUT(request, { params }) {
+  return handleSaveTask(request, await params)
+}
+
+export async function DELETE(request, { params }) {
+  return handleDeleteTask(request, await params)
+}

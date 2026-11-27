@@ -8,6 +8,7 @@ import ApplicationStateProvider, {
 import useCurrentUser from '@/components/account/use-current-user'
 import { useToast } from '@/components/ToastProvider'
 import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
+import ProjectCreationDialog from '@/components/projects/ProjectCreationDialog'
 import Footer from '@/components/Footer'
 import Menu from '@/components/Menu'
 import UserMenu from '@/components/UserMenu'
@@ -25,7 +26,6 @@ const APPLICATION_MENU_ITEMS = Object.freeze([
     label: 'Projets',
     href: ROUTES.projects,
     icon: 'folder',
-    disabled: true,
   }),
 ])
 
@@ -71,6 +71,7 @@ function ApplicationContent({ children }) {
       />
       <div className='min-w-0 flex-1'>{children}</div>
       <Footer />
+      <ProjectCreationDialog />
     </div>
   )
 }
