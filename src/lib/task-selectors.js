@@ -1,4 +1,4 @@
-const PRIORITY_RANKS = Object.freeze({ high: 0, medium: 1, low: 2 })
+import { TASK_PRIORITIES, normalizeTaskPriority } from '@/lib/task-priorities'
 
 export const TASK_STATUSES = Object.freeze([
   Object.freeze({ id: 'todo', label: 'À faire', color: 'red' }),
@@ -7,9 +7,11 @@ export const TASK_STATUSES = Object.freeze([
 ])
 
 function getPriorityRank(priority) {
-  return Object.prototype.hasOwnProperty.call(PRIORITY_RANKS, priority)
-    ? PRIORITY_RANKS[priority]
-    : Object.keys(PRIORITY_RANKS).length
+  const normalizedPriority = normalizeTaskPriority(priority)
+  const rank = TASK_PRIORITIES.findIndex(
+    (option) => option.value === normalizedPriority,
+  )
+  return rank === -1 ? TASK_PRIORITIES.length : rank
 }
 
 function normalizeSearchText(value) {

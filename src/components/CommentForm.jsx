@@ -13,7 +13,7 @@ export default function CommentForm({
   disabled = false,
   label = 'Ajouter un commentaire',
   placeholder = 'Ajouter un commentaire…',
-  maxLength,
+  maxLength = 2000,
   className,
 }) {
   const { notify } = useToast()
@@ -42,9 +42,13 @@ export default function CommentForm({
       setDraft('')
       setNotice('Commentaire envoyé.')
       notify({ type: 'success', message: 'Commentaire envoyé.' })
-    } catch {
+    } catch (failure) {
       // Preserve the draft and avoid exposing technical details from the API.
-      const message = 'Le commentaire n’a pas pu être envoyé. Réessayez.'
+      const message =
+        typeof failure?.status === 'number' &&
+        typeof failure.message === 'string'
+          ? failure.message
+          : 'Le commentaire n’a pas pu être envoyé. Réessayez.'
       setError(message)
       notify({ type: 'error', message })
     } finally {

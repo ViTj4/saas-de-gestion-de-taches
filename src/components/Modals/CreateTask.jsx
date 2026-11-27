@@ -9,6 +9,8 @@ export default function CreateTask({
   initialValues,
   collaborators = [],
   onSubmit,
+  shouldNotify = true,
+  getSubmissionError,
 }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title='Créer une tâche'>
@@ -17,6 +19,8 @@ export default function CreateTask({
         mode='create'
         entity={initialValues}
         collaborators={collaborators}
+        shouldNotify={shouldNotify}
+        getSubmissionError={getSubmissionError}
         onSubmit={onSubmit}
         onSaved={onClose}
       />

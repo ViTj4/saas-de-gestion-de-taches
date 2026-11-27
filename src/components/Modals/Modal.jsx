@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef } from 'react'
+import { useToastDialogRegistration } from '@/components/ToastProvider'
 import { cn as combineClassNames } from '@/lib/utils'
 
 function ModalSurface({
@@ -11,6 +12,7 @@ function ModalSurface({
   hasAiIcon,
   className,
 }) {
+  const registerDialog = useToastDialogRegistration()
   const dialogRef = useRef(null)
   const titleRef = useRef(null)
   const backdropPress = useRef(false)
@@ -21,14 +23,16 @@ function ModalSurface({
     const returnTarget = document.activeElement
     const previousOverflow = document.body.style.overflow
     dialog.showModal()
+    const unregisterDialog = registerDialog?.(dialog)
     document.body.style.overflow = 'hidden'
     return () => {
+      unregisterDialog?.()
       dialog.close()
       document.body.style.overflow = previousOverflow
       if (returnTarget instanceof HTMLElement && returnTarget.isConnected)
         returnTarget.focus({ preventScroll: true })
     }
-  }, [])
+  }, [registerDialog])
 
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true })

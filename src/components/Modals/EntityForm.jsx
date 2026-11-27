@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import Button from '@/components/Button'
 import Input from '@/components/Input'
 import MultiSelect from '@/components/MultiSelect'
-import TaskStatusField from '@/components/Modals/TaskStatusField'
+import PrioritySelect from '@/components/PrioritySelect'
 import useModalAction from '@/components/Modals/use-modal-action'
 import {
   createProjectValues,
@@ -23,6 +23,11 @@ export default function EntityForm({
   onSaved,
   isDueDateRequired = true,
   isDraft = false,
+  shouldNotify = true,
+  collaboratorSearch,
+  collaboratorEmptyMessage,
+  onContributorsChange,
+  getSubmissionError,
 }) {
   const isTask = entityType === 'task'
   const isUpdate = mode === 'update'
@@ -48,6 +53,8 @@ export default function EntityForm({
     : `${subject} a été ${successAction}${isTask ? 'e' : ''}.`
   const { submit, isSubmitting, error, clearError } = useModalAction({
     callback: onSubmit,
+    getErrorMessage: getSubmissionError,
+    shouldNotify,
     onSuccess: onSaved,
     successMessage,
     errorMessage: isDraft
@@ -134,15 +141,21 @@ export default function EntityForm({
             options={getCollaboratorOptions(collaborators)}
             value={values[selectionName]}
             disabled={isSubmitting}
-            onChange={(ids) => updateValue(selectionName, [...ids].sort())}
+            searchContent={collaboratorSearch}
+            emptyMessage={collaboratorEmptyMessage}
+            onChange={(ids) => {
+              updateValue(selectionName, [...ids].sort())
+              if (!isTask) onContributorsChange?.(ids)
+            }}
             error={errors[selectionName]}
           />
           {isTask && (
-            <TaskStatusField
-              name={`${formId}-status`}
-              value={values.statusId}
-              onChange={(statusId) => updateValue('statusId', statusId)}
-              error={errors.statusId}
+            <PrioritySelect
+              name='priority'
+              value={values.priority}
+              onChange={(priority) => updateValue('priority', priority)}
+              error={errors.priority}
+              disabled={isSubmitting}
             />
           )}
         </div>
