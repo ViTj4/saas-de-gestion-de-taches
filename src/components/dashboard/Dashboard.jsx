@@ -1,6 +1,9 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { useUiStore } from '@/components/ApplicationStateProvider'
+import useCurrentUser from '@/components/account/use-current-user'
+
 import Button from '@/components/Button'
 import Chips from '@/components/Chips'
 import Icon from '@/components/Icon'
@@ -12,16 +15,19 @@ import { filterTasks, sortTasksByPriority } from '@/lib/task-selectors'
 
 /** assignedTasks must come from an authorized source when the API is connected. */
 export default function Dashboard({
-  user,
+  user: initialUser,
   assignedTasks = [],
   onCreateProject,
   onViewTask,
 }) {
+  const { data: currentUser } = useCurrentUser()
+  const user = currentUser ?? initialUser
   const { notify } = useToast()
   const generatedId = useId()
   const tasksPanelId = `${generatedId}-tasks`
   const tasksTitleId = `${generatedId}-title`
-  const [view, setView] = useState('list')
+  const view = useUiStore((state) => state.dashboardView)
+  const setView = useUiStore((state) => state.setDashboardView)
   const [searchQuery, setSearchQuery] = useState('')
   const sortedTasks = sortTasksByPriority(assignedTasks)
   const filteredTasks = filterTasks(sortedTasks, searchQuery)

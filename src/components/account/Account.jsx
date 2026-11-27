@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import useCurrentUser from '@/components/account/use-current-user'
 import Button from '@/components/Button'
 import Input from '@/components/Input'
 import PasswordForm from '@/components/account/PasswordForm'
@@ -12,7 +12,9 @@ import {
   formatAccountName,
 } from '@/lib/account-validation'
 
-export default function Account({ user }) {
+export default function Account({ user: initialUser }) {
+  const { data: cachedUser } = useCurrentUser()
+  const user = cachedUser ?? initialUser
   const [saved, setSaved] = useState({ name: user.name, email: user.email })
   const [values, setValues] = useState(() => ({
     ...parseAccountName(user.name),
@@ -21,7 +23,6 @@ export default function Account({ user }) {
   const [touched, setTouched] = useState({})
   const [isPasswordOpen, setIsPasswordOpen] = useState(false)
   const id = useId()
-  const router = useRouter()
   const action = useAccountUpdate('profile')
   const changes = Object.fromEntries(
     Object.entries({
@@ -58,7 +59,6 @@ export default function Account({ user }) {
         email: profile.email,
       }))
       setTouched({})
-      router.refresh()
     }
   }
   return (

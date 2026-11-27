@@ -148,3 +148,39 @@ export async function handleAccountUpdate(request, kind) {
     user: { ...user, email: result.data.user.email },
   })
 }
+
+export async function handleGetAccountProfile() {
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value
+  if (!getTokenExpiration(token))
+    return jsonResponse(
+      { success: false, message: 'Votre session a expiré. Reconnectez-vous.' },
+      HTTP_STATUS_CODES.UNAUTHORIZED,
+    )
+  const result = await requestBackend('/auth/profile', { token })
+  if (
+    result.status === HTTP_STATUS_CODES.UNAUTHORIZED ||
+    result.status === HTTP_STATUS_CODES.FORBIDDEN
+  )
+    return jsonResponse(
+      {
+        success: false,
+        message: 'Votre session n’est plus valide. Reconnectez-vous.',
+      },
+      HTTP_STATUS_CODES.UNAUTHORIZED,
+    )
+  if (!result.ok)
+    return jsonResponse(
+      { success: false, message: 'Le profil n’a pas pu être actualisé.' },
+      HTTP_STATUS_CODES.SERVICE_UNAVAILABLE,
+    )
+  const user = getPublicUser(result.data?.user)
+  if (!user)
+    return jsonResponse(
+      { success: false, message: 'Le service a renvoyé un profil invalide.' },
+      HTTP_STATUS_CODES.BAD_GATEWAY,
+    )
+  return jsonResponse({
+    success: true,
+    user: { ...user, email: result.data.user.email },
+  })
+}
