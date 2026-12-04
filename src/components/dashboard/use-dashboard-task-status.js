@@ -1,8 +1,7 @@
 'use client'
 
-import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
-
-import { useCallback, useRef } from 'react'
+import useSessionError from '@/components/auth/use-session-error'
+import { useRef } from 'react'
 import {
   useIsMutating,
   useMutation,
@@ -17,16 +16,8 @@ import { getKanbanStatus } from '@/lib/kanban-interactions'
 export default function useDashboardTaskStatus() {
   const queryClient = useQueryClient()
   const { notify } = useToast()
-  const { expireSession, isSessionEnding } = useApplicationState()
-  const handleSessionError = useCallback(
-    (error) => {
-      if (error?.status !== HTTP_STATUS_CODES.UNAUTHORIZED) return false
-      if (!isSessionEnding())
-        expireSession().catch(() => window.location.reload())
-      return true
-    },
-    [expireSession, isSessionEnding],
-  )
+  const { isSessionEnding } = useApplicationState()
+  const handleSessionError = useSessionError()
   const isPending = useIsMutating({ mutationKey: PROJECTS_QUERY_KEY }) > 0
   const requestLock = useRef(false)
   const mutation = useMutation({

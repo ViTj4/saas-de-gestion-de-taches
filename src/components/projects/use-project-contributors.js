@@ -1,9 +1,7 @@
 'use client'
 
-import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
-import { useApplicationState } from '@/components/ApplicationStateProvider'
-
-import { useCallback, useEffect, useState } from 'react'
+import useSessionError from '@/components/auth/use-session-error'
+import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import Input from '@/components/Input'
 import { useToast } from '@/components/ToastProvider'
@@ -23,16 +21,7 @@ export default function useProjectContributors({
   const [search, setSearch] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedPeople, setSelectedPeople] = useState(initialPeople)
-  const { expireSession, isSessionEnding } = useApplicationState()
-  const handleSessionError = useCallback(
-    (error) => {
-      if (error?.status !== HTTP_STATUS_CODES.UNAUTHORIZED) return false
-      if (!isSessionEnding())
-        expireSession().catch(() => window.location.reload())
-      return true
-    },
-    [expireSession, isSessionEnding],
-  )
+  const handleSessionError = useSessionError()
   const { notify } = useToast()
   useEffect(() => {
     const timer = setTimeout(

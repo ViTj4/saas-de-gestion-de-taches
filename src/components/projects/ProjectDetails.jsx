@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import useSessionError from '@/components/auth/use-session-error'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -40,16 +41,8 @@ export default function ProjectDetails({
     queryFn: ({ signal }) => fetchProject(projectId, { signal }),
   })
   const { data: user } = useCurrentUser()
-  const { expireSession, isSessionEnding } = useApplicationState()
-  const handleSessionError = useCallback(
-    (error) => {
-      if (error?.status !== HTTP_STATUS_CODES.UNAUTHORIZED) return false
-      if (!isSessionEnding())
-        expireSession().catch(() => window.location.reload())
-      return true
-    },
-    [expireSession, isSessionEnding],
-  )
+  const { isSessionEnding } = useApplicationState()
+  const handleSessionError = useSessionError()
   const { notify, dismiss } = useToast()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')

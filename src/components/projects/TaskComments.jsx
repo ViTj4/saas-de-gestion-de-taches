@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import useSessionError from '@/components/auth/use-session-error'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApplicationState } from '@/components/ApplicationStateProvider'
 import Button from '@/components/Button'
@@ -24,16 +25,8 @@ export default function TaskComments({
   canModerate,
   isOpen,
 }) {
-  const { expireSession, isSessionEnding } = useApplicationState()
-  const handleSessionError = useCallback(
-    (error) => {
-      if (error?.status !== HTTP_STATUS_CODES.UNAUTHORIZED) return false
-      if (!isSessionEnding())
-        expireSession().catch(() => window.location.reload())
-      return true
-    },
-    [expireSession, isSessionEnding],
-  )
+  const { isSessionEnding } = useApplicationState()
+  const handleSessionError = useSessionError()
   const queryClient = useQueryClient()
   const actions = useProjectActions(projectId)
   const [dialog, setDialog] = useState(null)

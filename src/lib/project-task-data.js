@@ -1,4 +1,4 @@
-import { isValidId, mapPerson } from '@/lib/project-data'
+import { isValidId, mapPerson } from './project-data.js'
 
 export const PROJECT_TASK_STATUSES = Object.freeze([
   Object.freeze({ value: 'TODO', id: 'todo', label: 'À faire', color: 'red' }),

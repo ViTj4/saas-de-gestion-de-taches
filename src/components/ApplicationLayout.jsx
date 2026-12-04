@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect } from 'react'
+import { useEffect } from 'react'
+import useSessionError from '@/components/auth/use-session-error'
 import { usePathname } from 'next/navigation'
 import ApplicationStateProvider, {
   useApplicationState,
@@ -35,15 +36,7 @@ function ApplicationContent({ children }) {
   const profile = useCurrentUser()
   const user = profile.data
   const { expireSession, isSessionEnding } = useApplicationState()
-  const handleSessionError = useCallback(
-    (error) => {
-      if (error?.status !== HTTP_STATUS_CODES.UNAUTHORIZED) return false
-      if (!isSessionEnding())
-        expireSession().catch(() => window.location.reload())
-      return true
-    },
-    [expireSession, isSessionEnding],
-  )
+  const handleSessionError = useSessionError()
   const { notify } = useToast()
   useEffect(() => {
     if (!profile.error || isSessionEnding()) return

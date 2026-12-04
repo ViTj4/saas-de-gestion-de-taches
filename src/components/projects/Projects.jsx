@@ -1,15 +1,17 @@
 'use client'
 
-import { useEffect } from 'react'
+import useSessionError from '@/components/auth/use-session-error'
+import { useEffect, useState } from 'react'
 import { useIsMutating, useQuery } from '@tanstack/react-query'
 import Button from '@/components/Button'
 import CardProject from '@/components/CardProject'
+import Input from '@/components/Input'
 import {
   useApplicationState,
   useUiStore,
 } from '@/components/ApplicationStateProvider'
 import { useToast } from '@/components/ToastProvider'
-import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
+import { filterProjects } from '@/lib/task-selectors'
 import {
   CREATE_PROJECT_MUTATION_KEY,
   PROJECTS_QUERY_KEY,
@@ -17,6 +19,7 @@ import {
 } from '@/lib/queries/projects'
 
 export default function Projects() {
+  const [search, setSearch] = useState('')
   const query = useQuery({
     queryKey: PROJECTS_QUERY_KEY,
     queryFn: fetchProjects,
@@ -24,14 +27,12 @@ export default function Projects() {
   const isCreating =
     useIsMutating({ mutationKey: CREATE_PROJECT_MUTATION_KEY }) > 0
   const openProjectCreation = useUiStore((state) => state.openProjectCreation)
-  const { expireSession, isSessionEnding } = useApplicationState()
+  const { isSessionEnding } = useApplicationState()
+  const handleSessionError = useSessionError()
   const { notify } = useToast()
   useEffect(() => {
     if (!query.error || isSessionEnding()) return
-    if (query.error.status === HTTP_STATUS_CODES.UNAUTHORIZED) {
-      expireSession().catch(() => window.location.reload())
-      return
-    }
+    if (handleSessionError(query.error)) return
     notify({
       type: 'error',
       message: 'La liste des projets n’a pas pu être actualisée.',
@@ -39,11 +40,12 @@ export default function Projects() {
   }, [
     query.error,
     query.errorUpdatedAt,
-    expireSession,
+    handleSessionError,
     isSessionEnding,
     notify,
   ])
   const projects = query.data ?? []
+  const visibleProjects = filterProjects(projects, search)
   function retry() {
     query.refetch().catch(() =>
       notify({
@@ -72,6 +74,14 @@ export default function Projects() {
           {isCreating ? 'Création en cours…' : 'Créer un projet'}
         </Button>
       </header>
+      <Input
+        type='search'
+        label='Rechercher un projet'
+        placeholder='Nom ou description du projet'
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        className='mb-8 w-full sm:max-w-md'
+      />
       {query.isError && (
         <div
           role='alert'
@@ -93,7 +103,7 @@ export default function Projects() {
           Chargement des projets…
         </p>
       )}
-      {query.isSuccess && projects.length === 0 && (
+      {query.isSuccess && visibleProjects.length === 0 && (
         <section
           aria-labelledby='projects-empty-title'
           className='rounded-xl border border-ui-border bg-white px-5 py-12 text-center'
@@ -102,11 +112,20 @@ export default function Projects() {
             id='projects-empty-title'
             className='text-lg leading-7 font-medium'
           >
-            Aucun projet pour le moment
+            {search.trim()
+              ? 'Aucun projet trouvé'
+              : 'Aucun projet pour le moment'}
           </h2>
           <p className='mt-2 text-sm leading-6 text-muted'>
-            Créez votre premier projet pour commencer à organiser votre travail.
+            {search.trim()
+              ? 'Aucun projet ne correspond à votre recherche.'
+              : 'Créez votre premier projet pour commencer à organiser votre travail.'}
           </p>
+          {search && (
+            <Button variant='link' onClick={() => setSearch('')}>
+              Effacer la recherche
+            </Button>
+          )}
         </section>
       )}
       {projects.some((project) => !project.isProgressAvailable) && (
@@ -120,12 +139,12 @@ export default function Projects() {
           </Button>
         </div>
       )}
-      {projects.length > 0 && (
+      {visibleProjects.length > 0 && (
         <ul
           aria-label='Mes projets'
           className='grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'
         >
-          {projects.map((project) => (
+          {visibleProjects.map((project) => (
             <li
               key={project.id}
               className='row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0'
@@ -142,7 +161,7 @@ export default function Projects() {
       )}
       <p role='status' aria-atomic={true} className='sr-only'>
         {!query.isPending && !query.isError
-          ? `${projects.length} projet${projects.length !== 1 ? 's' : ''}`
+          ? `${visibleProjects.length} projet${visibleProjects.length !== 1 ? 's' : ''}`
           : ''}
       </p>
     </main>

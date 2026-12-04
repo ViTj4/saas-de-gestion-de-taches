@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import useSessionError from '@/components/auth/use-session-error'
+import { useEffect, useState } from 'react'
 import { useQuery, useIsMutating } from '@tanstack/react-query'
 import {
   useApplicationState,
@@ -51,16 +52,8 @@ export default function Dashboard({
 }) {
   const { data: currentUser } = useCurrentUser()
   const statusAction = useDashboardTaskStatus()
-  const { expireSession, isSessionEnding } = useApplicationState()
-  const handleSessionError = useCallback(
-    (error) => {
-      if (error?.status !== HTTP_STATUS_CODES.UNAUTHORIZED) return false
-      if (!isSessionEnding())
-        expireSession().catch(() => window.location.reload())
-      return true
-    },
-    [expireSession, isSessionEnding],
-  )
+  const { isSessionEnding } = useApplicationState()
+  const handleSessionError = useSessionError()
   const view = useUiStore((state) => state.dashboardView)
   const query = useQuery({
     queryKey: DASHBOARD_QUERY_KEY,
