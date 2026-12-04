@@ -1,6 +1,7 @@
 'use client'
 
 import CommentForm from '@/components/CommentForm'
+import Button from '@/components/Button'
 import UserIcon from '@/components/UserIcon'
 import { formatDate } from '@/lib/format-date'
 import { cn as combineClassNames } from '@/lib/utils'
@@ -9,6 +10,9 @@ export default function Comments({
   comments = [],
   currentUser,
   onSubmit,
+  onEdit,
+  onDelete,
+  canModerate = false,
   showComposer = Boolean(currentUser),
   disabled = false,
   locale = 'fr-FR',
@@ -65,6 +69,30 @@ export default function Comments({
                     <p className='mt-3 text-sm leading-6 whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]'>
                       {comment.content}
                     </p>
+                    <div className='mt-2 flex flex-wrap gap-3'>
+                      {currentUser?.id === comment.author?.id && onEdit && (
+                        <Button
+                          variant='link'
+                          disabled={disabled}
+                          onClick={() => onEdit(comment)}
+                          aria-label={`Modifier le commentaire de ${comment.author.name}`}
+                        >
+                          Modifier
+                        </Button>
+                      )}
+                      {(canModerate ||
+                        currentUser?.id === comment.author?.id) &&
+                        onDelete && (
+                          <Button
+                            variant='link'
+                            disabled={disabled}
+                            onClick={() => onDelete(comment)}
+                            aria-label={`Supprimer le commentaire de ${comment.author.name}`}
+                          >
+                            Supprimer
+                          </Button>
+                        )}
+                    </div>
                   </div>
                 </article>
               </li>

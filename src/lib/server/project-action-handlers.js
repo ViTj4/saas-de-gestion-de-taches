@@ -8,6 +8,7 @@ import {
   PROJECT_TASK_STATUSES,
 } from '@/lib/project-task-data'
 import { validateTaskDetails } from '@/lib/task-validation'
+import { validateCommentContent } from '@/lib/comment-validation'
 import {
   validateProjectDetails,
   isValidContributorEmail,
@@ -193,14 +194,8 @@ export async function handleCreateTaskComment(request, { projectId, taskId }) {
   const context = await readProjectActionRequest(request, { projectId, taskId })
   if (context.response) return context.response
   const { token, values } = context
-  if (
-    typeof values.content !== 'string' ||
-    !values.content.trim() ||
-    values.content.trim().length > 2000
-  )
-    return validationResponse({
-      content: 'Le commentaire doit contenir entre 1 et 2 000 caractères.',
-    })
+  const contentError = validateCommentContent(values.content)
+  if (contentError) return validationResponse({ content: contentError })
   const result = await requestBackend(
     `/projects/${projectId}/tasks/${taskId}/comments`,
     {

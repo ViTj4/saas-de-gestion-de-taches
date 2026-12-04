@@ -1,10 +1,10 @@
 import { requestApi, createRequestError } from '@/lib/api-client'
-import { isProjectTask } from '@/lib/project-task-data'
+import { isProjectTask, isTaskComment } from '@/lib/project-task-data'
 import { isProjectSummary } from '@/lib/project-data'
 
 export async function submitProjectAction(
   projectId,
-  { action, taskId, values },
+  { action, taskId, commentId, values },
 ) {
   let path = `/api/projects/${encodeURIComponent(projectId)}`
   let method = 'PUT'
@@ -13,13 +13,17 @@ export async function submitProjectAction(
     action === 'create' ||
     action === 'edit' ||
     action === 'delete' ||
-    action === 'comment'
+    action === 'comment' ||
+    action === 'comment-edit' ||
+    action === 'comment-delete'
   ) {
     path += '/tasks'
     if (action !== 'create') path += `/${encodeURIComponent(taskId)}`
-    if (action === 'comment') path += '/comments'
+    if (action.startsWith('comment')) path += '/comments'
+    if (action === 'comment-edit' || action === 'comment-delete')
+      path += `/${encodeURIComponent(commentId)}`
     if (action === 'create' || action === 'comment') method = 'POST'
-    if (action === 'delete') method = 'DELETE'
+    if (action === 'delete' || action === 'comment-delete') method = 'DELETE'
   } else if (action !== 'project' && action !== 'delete-project')
     throw new Error('Unknown project action.')
   const result = await requestApi(
@@ -38,6 +42,7 @@ export async function submitProjectAction(
       'description',
       'dueDate',
       'priority',
+      'status',
       'assigneeIds',
       'contributors',
       'content',
@@ -50,6 +55,13 @@ export async function submitProjectAction(
   if (action === 'project' && !isProjectSummary(result.project))
     throw createRequestError(
       'Le projet a été modifié, mais sa réponse est invalide. Actualisez-le.',
+    )
+  if (
+    (action === 'comment' || action === 'comment-edit') &&
+    !isTaskComment(result.comment)
+  )
+    throw createRequestError(
+      'L’enregistrement du commentaire n’a pas pu être confirmé. Actualisez la liste.',
     )
   return result
 }

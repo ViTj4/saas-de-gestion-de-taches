@@ -7,6 +7,8 @@ export default function TasksList({
   tasks = [],
   variant = 'compact',
   currentUser,
+  projectId,
+  canModerateComments = false,
   onViewTask,
   onEditTask,
   onDeleteTask,
@@ -42,6 +44,8 @@ export default function TasksList({
             id={hasTaskAnchors ? `task-${task.id}` : undefined}
             variant={variant}
             currentUser={currentUser}
+            projectId={projectId}
+            canModerateComments={canModerateComments}
             onView={onViewTask}
             onEdit={onEditTask}
             onDelete={onDeleteTask}

@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import Link from 'next/link'
 import Button from '@/components/Button'
 import Comments from '@/components/Comments'
+import TaskComments from '@/components/projects/TaskComments'
 import Icon from '@/components/Icon'
 import Tag from '@/components/Tag'
 import TaskActions from '@/components/TaskActions'
@@ -42,6 +43,8 @@ export default function TaskItem({
   task,
   variant = 'compact',
   currentUser,
+  projectId,
+  canModerateComments = false,
   onView,
   onEdit,
   onDelete,
@@ -55,6 +58,8 @@ export default function TaskItem({
   const titleId = `${generatedId}-title`
   const commentsId = `${generatedId}-comments`
   const [areCommentsOpen, setAreCommentsOpen] = useState(defaultCommentsOpen)
+  const [hasOpenedComments, setHasOpenedComments] =
+    useState(defaultCommentsOpen)
   const isDetailed = variant === 'detailed'
   const isMinimal = variant === 'minimal'
   const comments = task.comments ?? []
@@ -204,7 +209,10 @@ export default function TaskItem({
                 type='button'
                 aria-expanded={areCommentsOpen}
                 aria-controls={commentsId}
-                onClick={() => setAreCommentsOpen((previous) => !previous)}
+                onClick={() => {
+                  setHasOpenedComments(true)
+                  setAreCommentsOpen((previous) => !previous)
+                }}
                 className='flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-sm py-2 text-left text-sm leading-5 text-foreground'
               >
                 <span className='min-w-0 [overflow-wrap:anywhere]'>
@@ -217,16 +225,34 @@ export default function TaskItem({
                 />
               </button>
               <div id={commentsId} hidden={!areCommentsOpen}>
-                <Comments
-                  comments={comments}
-                  currentUser={currentUser}
-                  onSubmit={
-                    typeof onCommentSubmit === 'function'
-                      ? (content) => onCommentSubmit(task.id, content)
-                      : undefined
-                  }
-                  className='pt-3'
-                />
+                {projectId ? (
+                  hasOpenedComments && (
+                    <TaskComments
+                      projectId={projectId}
+                      taskId={task.id}
+                      comments={comments}
+                      currentUser={currentUser}
+                      isOpen={areCommentsOpen}
+                      canModerate={canModerateComments}
+                      onSubmit={
+                        typeof onCommentSubmit === 'function'
+                          ? (content) => onCommentSubmit(task.id, content)
+                          : undefined
+                      }
+                    />
+                  )
+                ) : (
+                  <Comments
+                    comments={comments}
+                    currentUser={currentUser}
+                    onSubmit={
+                      typeof onCommentSubmit === 'function'
+                        ? (content) => onCommentSubmit(task.id, content)
+                        : undefined
+                    }
+                    className='pt-3'
+                  />
+                )}
               </div>
             </div>
           )}

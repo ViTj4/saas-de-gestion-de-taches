@@ -95,15 +95,20 @@ export function isProjectTask(task) {
     Array.isArray(task.assignees) &&
     task.assignees.every(isPerson) &&
     Array.isArray(task.comments) &&
-    task.comments.every(
-      (comment) =>
-        comment &&
-        isValidId(comment.id) &&
-        typeof comment.content === 'string' &&
-        typeof comment.createdAt === 'string' &&
-        !Number.isNaN(new Date(comment.createdAt).getTime()) &&
-        isPerson(comment.author),
-    ),
+    task.comments.every(isTaskComment),
+  )
+}
+
+export function isTaskComment(comment) {
+  return Boolean(
+    comment &&
+    isValidId(comment.id) &&
+    typeof comment.content === 'string' &&
+    typeof comment.createdAt === 'string' &&
+    !Number.isNaN(new Date(comment.createdAt).getTime()) &&
+    comment.author &&
+    isValidId(comment.author.id) &&
+    typeof comment.author.name === 'string',
   )
 }
 

@@ -26,6 +26,8 @@ const SUCCESS_MESSAGES = Object.freeze({
   delete: 'La tâche a été supprimée.',
   project: 'Le projet a été modifié.',
   'delete-project': 'Le projet a été supprimé.',
+  'comment-edit': 'Le commentaire a été modifié.',
+  'comment-delete': 'Le commentaire a été supprimé.',
 })
 
 /** Mutations outlive a closed dialog and refresh both detail and progress cards. */
@@ -99,7 +101,7 @@ export default function useProjectActions(projectId) {
     if (isSuccess || isError) reset()
   }, [isSuccess, isError, reset])
 
-  function submit(action, values, taskId) {
+  function submit(action, values, taskId, commentId) {
     if (isSessionEnding() || queryClient.isMutating({ mutationKey }) > 0)
       return Promise.reject(
         createRequestError(
@@ -107,7 +109,7 @@ export default function useProjectActions(projectId) {
           HTTP_STATUS_CODES.CONFLICT,
         ),
       )
-    return mutation.mutateAsync({ action, values, taskId })
+    return mutation.mutateAsync({ action, values, taskId, commentId })
   }
   return {
     isPending,
@@ -115,6 +117,10 @@ export default function useProjectActions(projectId) {
     updateTask: (taskId, values) => submit('edit', values, taskId),
     deleteTask: (taskId) => submit('delete', undefined, taskId),
     createComment: (taskId, content) => submit('comment', { content }, taskId),
+    updateComment: (taskId, commentId, content) =>
+      submit('comment-edit', { content }, taskId, commentId),
+    deleteComment: (taskId, commentId) =>
+      submit('comment-delete', undefined, taskId, commentId),
     updateProject: (values) => submit('project', values),
     deleteProject: () => submit('delete-project'),
   }

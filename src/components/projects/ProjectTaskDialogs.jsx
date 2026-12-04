@@ -91,6 +91,8 @@ export default function ProjectTaskDialogs({
             tasks={[task]}
             variant='detailed'
             currentUser={currentUser}
+            projectId={project.id}
+            canModerateComments={project.canModify}
             onCommentSubmit={onCommentSubmit}
             defaultCommentsOpen
           />

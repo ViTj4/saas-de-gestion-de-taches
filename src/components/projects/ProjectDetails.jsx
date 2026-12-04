@@ -338,6 +338,8 @@ export default function ProjectDetails({
                 variant='detailed'
                 hasTaskAnchors
                 currentUser={user}
+                projectId={project.id}
+                canModerateComments={project.canModify}
                 onEditTask={
                   project.canModify
                     ? (task) => setDialog({ type: 'edit', task })
