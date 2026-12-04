@@ -39,6 +39,7 @@ export default function ApplicationStateProvider({ user, children }) {
     queryClient.setQueryData(CURRENT_USER_QUERY_KEY, user)
     return { queryClient, uiStore: createUiStore() }
   })
+  const [sessionController] = useState(() => new AbortController())
   const isSessionEndingRef = useRef(false)
   const cleanupTimerRef = useRef(null)
   useEffect(() => {
@@ -48,19 +49,21 @@ export default function ApplicationStateProvider({ user, children }) {
     return () => {
       isSessionEndingRef.current = true
       cleanupTimerRef.current = setTimeout(() => {
+        sessionController.abort()
         state.queryClient.clear()
         state.uiStore.getState().reset()
       }, 0)
     }
-  }, [state])
+  }, [state, sessionController])
   const { notifyOnNextPage } = useToast()
   const isSessionEnding = useCallback(() => isSessionEndingRef.current, [])
   const clearSessionState = useCallback(async () => {
     isSessionEndingRef.current = true
+    sessionController.abort()
     await state.queryClient.cancelQueries()
     state.queryClient.clear()
     state.uiStore.getState().reset()
-  }, [state])
+  }, [state, sessionController])
   const expireSession = useCallback(async () => {
     if (isSessionEndingRef.current) return
     await clearSessionState()
@@ -74,7 +77,10 @@ export default function ApplicationStateProvider({ user, children }) {
   return (
     <ApplicationStateContext.Provider
       value={{
-        ...state,
+        queryClient: state.queryClient,
+        uiStore: state.uiStore,
+        sessionSignal: sessionController.signal,
+        userId: user.id,
         clearSessionState,
         expireSession,
         isSessionEnding,
