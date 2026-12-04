@@ -2,8 +2,9 @@
 
 import { useId } from 'react'
 import { cn as combineClassNames } from '@/lib/utils'
+import DatePicker from '@/components/DatePicker'
 
-/** Native controls preserve platform date pickers and keyboard selection. */
+/** Shared labels, descriptions and errors for form controls. */
 export default function Input({
   id,
   label,
@@ -43,8 +44,6 @@ export default function Input({
     isSelect &&
       !multiple &&
       `appearance-none pr-12 [&:has(option[value='']:checked)]:text-muted`,
-    isDate &&
-      '[&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:size-5 [&::-webkit-calendar-picker-indicator]:opacity-0',
     inputClassName,
   )
   const accessibleProps = {
@@ -55,6 +54,21 @@ export default function Input({
     'aria-describedby': relatedIds || undefined,
     className: controlClassName,
   }
+  const textOrDateControl = isDate ? (
+    <DatePicker
+      {...inputProps}
+      {...accessibleProps}
+      placeholder={placeholder}
+    />
+  ) : (
+    <input
+      {...inputProps}
+      {...accessibleProps}
+      type={type}
+      multiple={multiple}
+      placeholder={placeholder}
+    />
+  )
 
   return (
     <div
@@ -100,20 +114,7 @@ export default function Input({
             ))}
           </select>
         ) : (
-          <input
-            {...inputProps}
-            {...accessibleProps}
-            type={type}
-            multiple={multiple}
-            placeholder={placeholder}
-          />
-        )}
-        {isDate && (
-          // Other browsers keep their native indicator; supported browsers use the SVG.
-          <span
-            aria-hidden={true}
-            className='pointer-events-none absolute top-1/2 right-4 hidden size-5 -translate-y-1/2 bg-muted supports-[selector(input::-webkit-calendar-picker-indicator)]:block [-webkit-mask:url(/svg/calendarIcon.svg)_center/contain_no-repeat] [mask:url(/svg/calendarIcon.svg)_center/contain_no-repeat]'
-          />
+          textOrDateControl
         )}
         {isSelect && !isMultipleSelect && (
           <svg

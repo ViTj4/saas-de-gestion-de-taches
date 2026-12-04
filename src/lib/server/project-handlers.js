@@ -152,21 +152,28 @@ export async function handleSearchProjectUsers(request) {
   const token = await getSessionToken()
   if (!token) return unauthorizedResponse()
   const query = new URL(request.url).searchParams.get('query')?.trim() ?? ''
-  if (query.length < 2)
+  const page = Number(new URL(request.url).searchParams.get('page') ?? 1)
+  if (query.length > 100 || !Number.isInteger(page) || page < 1 || page > 10000)
     return jsonResponse(
-      { success: false, message: 'Saisissez au moins deux caractères.' },
+      {
+        success: false,
+        message: 'Les paramètres de recherche sont invalides.',
+      },
       HTTP_STATUS_CODES.BAD_REQUEST,
     )
   const result = await requestBackend(
-    `/users/search?query=${encodeURIComponent(query)}`,
+    `/users/search?query=${encodeURIComponent(query)}&page=${page}`,
     { token },
   )
   if (!result.ok)
     return failureResponse(result, 'La recherche de collaborateurs a échoué.')
   try {
+    if (typeof result.data?.hasMore !== 'boolean')
+      throw new Error('Invalid user pagination.')
     return jsonResponse({
       success: true,
       users: mapSearchUsers(result.data?.users),
+      hasMore: result.data.hasMore,
     })
   } catch {
     return jsonResponse(

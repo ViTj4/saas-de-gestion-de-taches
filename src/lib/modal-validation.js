@@ -31,6 +31,7 @@ export function getCollaboratorOptions(collaborators = []) {
           {
             value: String(person.id),
             ...(person.disabled ? { disabled: true } : {}),
+            ...(person.hidden ? { hidden: true } : {}),
             label:
               getText(person.label) ||
               getText(person.name) ||
