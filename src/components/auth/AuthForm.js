@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import Button from '@/components/Button'
-import FormField from '@/components/FormField'
+import Input from '@/components/Input'
 import { useToast } from '@/components/ToastProvider'
 import {
   REGISTRATION_PASSWORD_HELP,
@@ -140,7 +140,7 @@ export default function AuthForm({ mode }) {
 
       <fieldset disabled={isSubmitting}>
         <div className='flex flex-col gap-7'>
-          <FormField
+          <Input
             id={`${formId}-email`}
             name='email'
             type='email'
@@ -151,7 +151,7 @@ export default function AuthForm({ mode }) {
             required
             error={errors.email}
           />
-          <FormField
+          <Input
             id={`${formId}-password`}
             name='password'
             type='password'

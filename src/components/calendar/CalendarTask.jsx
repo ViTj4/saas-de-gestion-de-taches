@@ -52,7 +52,7 @@ export default function CalendarTask({
       >
         {period}
       </span>
-      <span className='sr-only'> Modifier la tâche</span>
+      <span className='sr-only'> Ouvrir la tâche</span>
     </button>
   )
 }

@@ -3,7 +3,7 @@ import AuthLoading from '@/components/auth/AuthLoading'
 import GuestOnly from '@/components/auth/GuestOnly'
 import AuthForm from '@/components/auth/AuthForm'
 import AuthLayout from '@/components/auth/AuthLayout'
-import TextLink from '@/components/TextLink'
+import Link from '@/components/Link'
 import { ROUTES } from '@/lib/constants'
 
 export const metadata = {
@@ -21,7 +21,9 @@ export default function SignInPage() {
           footer={
             <>
               <span>Pas encore de compte ?</span>
-              <TextLink href={ROUTES.signUp}>Créer un compte</TextLink>
+              <Link size='compact' href={ROUTES.signUp}>
+                Créer un compte
+              </Link>
             </>
           }
         >
