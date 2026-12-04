@@ -65,9 +65,10 @@ export default function TaskItem({
   return (
     <article
       {...articleProps}
+      tabIndex={articleProps.id ? -1 : articleProps.tabIndex}
       aria-labelledby={titleId}
       className={combineClassNames(
-        'min-w-0 rounded-xl border border-ui-border bg-white p-5 font-inter sm:p-6',
+        'min-w-0 scroll-mt-24 rounded-xl border border-ui-border bg-white p-5 font-inter sm:p-6',
         className,
       )}
     >
@@ -95,18 +96,21 @@ export default function TaskItem({
             {task.status.label}
           </Tag>
         )}
-        {isDetailed && (
-          <TaskActions
-            className='ml-auto'
-            title={task.title}
-            onEdit={
-              typeof onEdit === 'function' ? () => onEdit(task) : undefined
-            }
-            onDelete={
-              typeof onDelete === 'function' ? () => onDelete(task) : undefined
-            }
-          />
-        )}
+        {isDetailed &&
+          (typeof onEdit === 'function' || typeof onDelete === 'function') && (
+            <TaskActions
+              className='ml-auto'
+              title={task.title}
+              onEdit={
+                typeof onEdit === 'function' ? () => onEdit(task) : undefined
+              }
+              onDelete={
+                typeof onDelete === 'function'
+                  ? () => onDelete(task)
+                  : undefined
+              }
+            />
+          )}
       </div>
       {isMinimal ? (
         <TaskActions

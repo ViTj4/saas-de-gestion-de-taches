@@ -3,6 +3,7 @@ import { isProjectSummary } from '@/lib/project-data'
 import { isProjectTask } from '@/lib/project-task-data'
 
 export const PROJECTS_QUERY_KEY = Object.freeze(['projects'])
+export const DASHBOARD_QUERY_KEY = Object.freeze(['projects', 'dashboard'])
 export const CREATE_PROJECT_MUTATION_KEY = Object.freeze(['projects', 'create'])
 export const USER_SEARCH_QUERY_KEY = Object.freeze(['users', 'search', 'pages'])
 
