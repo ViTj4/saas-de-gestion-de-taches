@@ -1,11 +1,10 @@
 'use client'
 
+import useSessionError from '@/components/auth/use-session-error'
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import Input from '@/components/Input'
-import { useApplicationState } from '@/components/ApplicationStateProvider'
 import { useToast } from '@/components/ToastProvider'
-import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
 import {
   USER_SEARCH_QUERY_KEY,
   searchProjectUsers,
@@ -22,7 +21,7 @@ export default function useProjectContributors({
   const [search, setSearch] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedPeople, setSelectedPeople] = useState(initialPeople)
-  const { expireSession, isSessionEnding } = useApplicationState()
+  const handleSessionError = useSessionError()
   const { notify } = useToast()
   useEffect(() => {
     const timer = setTimeout(
@@ -31,36 +30,42 @@ export default function useProjectContributors({
     )
     return () => clearTimeout(timer)
   }, [search])
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: [...USER_SEARCH_QUERY_KEY, searchTerm],
-    queryFn: ({ signal }) => searchProjectUsers(searchTerm, { signal }),
-    enabled: searchTerm.length >= 2,
+    queryFn: ({ signal, pageParam }) =>
+      searchProjectUsers(searchTerm, { signal, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.hasMore ? pages.length + 1 : undefined,
   })
   useEffect(() => {
-    if (
-      query.error?.status === HTTP_STATUS_CODES.UNAUTHORIZED &&
-      !isSessionEnding()
-    )
-      expireSession().catch(() => window.location.reload())
-  }, [query.error, expireSession, isSessionEnding])
+    handleSessionError(query.error)
+  }, [query.error, handleSessionError])
+  const matchingPeople = query.data?.pages.flatMap((page) => page.users) ?? []
   const availablePeople = Array.from(
     new Map(
-      [...initialPeople, ...selectedPeople, ...(query.data ?? [])]
+      [...initialPeople, ...selectedPeople, ...matchingPeople]
         .filter((person) => !shouldExcludeOwner || person.id !== ownerId)
         .map((person) => [person.id, person]),
     ).values(),
   )
-  let message =
-    'Saisissez au moins deux caractères pour rechercher des collaborateurs.'
-  if (query.isFetching) message = 'Recherche en cours…'
+  const visiblePeople = availablePeople.filter((person) =>
+    `${person.name} ${person.email}`
+      .toLocaleLowerCase('fr-FR')
+      .includes(search.trim().toLocaleLowerCase('fr-FR')),
+  )
+  let message = `${visiblePeople.length} collaborateur(s) affiché(s).`
+  if (query.isFetching || search.trim() !== searchTerm)
+    message = 'Chargement des collaborateurs…'
   else if (query.isError)
     message = 'La recherche a échoué. Modifiez la recherche ou réessayez.'
-  else if (searchTerm.length >= 2)
-    message = `${query.data?.filter((person) => !shouldExcludeOwner || person.id !== ownerId).length ?? 0} résultat(s).`
+  const canLoadMore = !query.isFetching && search.trim() === searchTerm
   return {
+    // Keep selected options valid while a different search is displayed.
     collaborators: availablePeople.map((person) => ({
       ...person,
       disabled: !shouldExcludeOwner && person.id === ownerId,
+      hidden: !visiblePeople.some((candidate) => candidate.id === person.id),
       label: person.name ? `${person.name} — ${person.email}` : person.email,
     })),
     updateSelection: (ids) =>
@@ -77,9 +82,7 @@ export default function useProjectContributors({
         return person.email
       }),
     emptyMessage:
-      searchTerm.length >= 2 && !query.isFetching && !query.isError
-        ? 'Aucun collaborateur trouvé.'
-        : '',
+      !query.isFetching && !query.isError ? 'Aucun collaborateur trouvé.' : '',
     searchContent: (
       <>
         <Input
@@ -110,6 +113,26 @@ export default function useProjectContributors({
             className='min-h-11 rounded-sm text-sm text-link underline'
           >
             Réessayer la recherche
+          </button>
+        )}
+        {query.hasNextPage && (
+          <button
+            type='button'
+            aria-disabled={!canLoadMore}
+            onClick={() => {
+              if (!canLoadMore) return
+              query.fetchNextPage().catch(() =>
+                notify({
+                  type: 'error',
+                  message: 'Le chargement des collaborateurs a échoué.',
+                }),
+              )
+            }}
+            className='min-h-11 rounded-sm text-sm text-link underline aria-disabled:opacity-50'
+          >
+            {query.isFetchingNextPage
+              ? 'Chargement…'
+              : 'Afficher plus de collaborateurs'}
           </button>
         )}
       </>

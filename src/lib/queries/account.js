@@ -7,7 +7,7 @@ function isValidUser(user) {
     user &&
     typeof user.id === 'string' &&
     user.id.length > 0 &&
-    typeof user.name  === 'string' &&
+    typeof user.name === 'string' &&
     typeof user.email === 'string'
   )
 }
@@ -26,26 +26,26 @@ export async function fetchCurrentUser({ signal }) {
   if (!isValidUser(result.user))
     throw createRequestError('Le service a renvoyé un profil invalide.')
   return {
-    id   : result.user.id,
-    name : result.user.name,
+    id: result.user.id,
+    name: result.user.name,
     email: result.user.email,
   }
 }
 
 export async function updateAccount(kind, values) {
   const result = await requestAccount(`/api/account/${kind}`, {
-    method : 'PUT',
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body   : JSON.stringify(values),
+    body: JSON.stringify(values),
   })
   if (kind === 'profile' && !isValidUser(result.user))
     throw createRequestError('Le service a renvoyé un profil invalide.')
   if (kind === 'profile')
     return {
       success: true,
-      user   : {
-        id   : result.user.id,
-        name : result.user.name,
+      user: {
+        id: result.user.id,
+        name: result.user.name,
         email: result.user.email,
       },
     }

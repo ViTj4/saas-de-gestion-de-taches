@@ -1,9 +1,11 @@
-import { validateProjectDetails } from '@/lib/project-validation'
+import { validateProjectDetails } from './project-validation.js'
+import { validateTaskFields } from './task-rules.js'
 import {
   DEFAULT_TASK_PRIORITY,
-  TASK_PRIORITIES,
   normalizeTaskPriority,
-} from '@/lib/task-priorities'
+} from './task-priorities.js'
+
+export { isValidDateInput } from './task-rules.js'
 
 function getText(value) {
   return typeof value === 'string' ? value.trim() : ''
@@ -31,6 +33,7 @@ export function getCollaboratorOptions(collaborators = []) {
           {
             value: String(person.id),
             ...(person.disabled ? { disabled: true } : {}),
+            ...(person.hidden ? { hidden: true } : {}),
             label:
               getText(person.label) ||
               getText(person.name) ||
@@ -63,45 +66,21 @@ export function createTaskValues(task = {}) {
     priority: normalizeTaskPriority(
       task.priority === undefined ? DEFAULT_TASK_PRIORITY : task.priority,
     ),
+    status:
+      getText(
+        typeof task.status === 'string' ? task.status : task.status?.value,
+      ) || 'TODO',
   }
-}
-
-export function isValidDateInput(value) {
-  if (
-    typeof value !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    value.startsWith('0000')
-  )
-    return false
-  const date = new Date(`${value}T00:00:00.000Z`)
-  return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  )
 }
 
 export function validateEntityValues(
   values,
   { entityType = 'task', collaborators = [], isDueDateRequired = true } = {},
 ) {
-  const errors = {}
-  if (!getText(values.title)) errors.title = 'Renseignez un titre.'
-  if (!getText(values.description))
-    errors.description = 'Renseignez une description.'
   const isTask = entityType === 'task'
-  if (!isTask) Object.assign(errors, validateProjectDetails(values))
-  if (isTask) {
-    if (getText(values.title).length < 2 || getText(values.title).length > 200)
-      errors.title = 'Le titre doit contenir entre 2 et 200 caractères.'
-    if (getText(values.description).length > 1000)
-      errors.description =
-        'La description ne doit pas dépasser 1 000 caractères.'
-    if (isDueDateRequired && !values.dueDate)
-      errors.dueDate = 'Renseignez une échéance.'
-    else if (values.dueDate && !isValidDateInput(values.dueDate))
-      errors.dueDate = 'Renseignez une date valide.'
-    if (!TASK_PRIORITIES.some((priority) => priority.value === values.priority))
-      errors.priority = 'Choisissez une priorité valide.'
-  }
+  const errors = isTask
+    ? validateTaskFields(values, { isDueDateRequired, isStatusRequired: true })
+    : validateProjectDetails(values)
   const selectionName = isTask ? 'assigneeIds' : 'contributorIds'
   const allowedIds = new Set(
     getCollaboratorOptions(

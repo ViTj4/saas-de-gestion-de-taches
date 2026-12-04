@@ -5,6 +5,7 @@ import Button from '@/components/Button'
 import Input from '@/components/Input'
 import MultiSelect from '@/components/MultiSelect'
 import PrioritySelect from '@/components/PrioritySelect'
+import { PROJECT_TASK_STATUSES } from '@/lib/project-task-data'
 import useModalAction from '@/components/Modals/use-modal-action'
 import {
   createProjectValues,
@@ -157,6 +158,23 @@ export default function EntityForm({
               error={errors.priority}
               disabled={isSubmitting}
             />
+          )}
+          {isTask && isUpdate && !isDraft && (
+            <Input
+              type='select'
+              name='status'
+              label='Statut'
+              value={values.status}
+              onChange={(event) => updateValue('status', event.target.value)}
+              options={PROJECT_TASK_STATUSES.map((status) => ({
+                value: status.value,
+                label: status.label,
+              }))}
+              error={errors.status}
+            />
+          )}
+          {isTask && !isUpdate && (
+            <p className='text-sm text-muted'>Statut initial : À faire.</p>
           )}
         </div>
       </fieldset>

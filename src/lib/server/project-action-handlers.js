@@ -2,8 +2,13 @@ import 'server-only'
 
 import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
 import { mapProject, mapSearchUsers, isValidId } from '@/lib/project-data'
-import { mapProjectTask, mapTaskComment } from '@/lib/project-task-data'
+import {
+  mapProjectTask,
+  mapTaskComment,
+  PROJECT_TASK_STATUSES,
+} from '@/lib/project-task-data'
 import { validateTaskDetails } from '@/lib/task-validation'
+import { validateCommentContent } from '@/lib/comment-validation'
 import {
   validateProjectDetails,
   isValidContributorEmail,
@@ -25,11 +30,65 @@ function validationResponse(errors) {
   )
 }
 
+/** Forward only status so a board gesture cannot overwrite a task's other fields. */
+export async function handleUpdateTaskStatus(request, { projectId, taskId }) {
+  const context = await readProjectActionRequest(request, { projectId, taskId })
+  if (context.response) return context.response
+  const { token, values } = context
+  if (
+    Object.keys(values).some((key) => key !== 'status') ||
+    !PROJECT_TASK_STATUSES.some(
+      (status) =>
+        status.value === values.status && status.value !== 'CANCELLED',
+    )
+  )
+    return validationResponse({
+      status: 'Choisissez À faire, En cours ou Terminée.',
+    })
+  const project = await requestBackend(`/projects/${projectId}`, { token })
+  if (!project.ok)
+    return failureResponse(
+      project,
+      'Les droits sur ce projet n’ont pas pu être vérifiés.',
+    )
+  if (
+    project.data?.project?.id !== projectId ||
+    project.data.project.userRole !== 'ADMIN'
+  )
+    return failureResponse({ status: HTTP_STATUS_CODES.FORBIDDEN })
+  const result = await requestBackend(
+    `/projects/${projectId}/tasks/${taskId}`,
+    {
+      method: 'PUT',
+      token,
+      body: { status: values.status },
+    },
+  )
+  if (!result.ok) return failureResponse(result, UNCERTAIN_WRITE_MESSAGE)
+  try {
+    const task = mapProjectTask(result.data?.task, projectId)
+    if (task.id !== taskId || task.status.value !== values.status)
+      throw new Error('Invalid task status response.')
+    return jsonResponse({ success: true, task })
+  } catch {
+    return jsonResponse(
+      {
+        success: false,
+        message:
+          'Le nouveau statut n’a pas pu être confirmé. Actualisez le projet.',
+      },
+      HTTP_STATUS_CODES.BAD_GATEWAY,
+    )
+  }
+}
+
 export async function handleSaveTask(request, { projectId, taskId }) {
   const context = await readProjectActionRequest(request, { projectId, taskId })
   if (context.response) return context.response
   const { token, values } = context
   const errors = validateTaskDetails(values)
+  if (!taskId && values.status && values.status !== 'TODO')
+    errors.status = 'Une nouvelle tâche démarre avec le statut À faire.'
   if (Object.keys(errors).length) return validationResponse(errors)
   const body = {
     title: values.title.trim(),
@@ -39,6 +98,14 @@ export async function handleSaveTask(request, { projectId, taskId }) {
     assigneeIds: [...new Set(values.assigneeIds)],
   }
   if (taskId) {
+    const project = await requestBackend(`/projects/${projectId}`, { token })
+    if (!project.ok)
+      return failureResponse(
+        project,
+        'Les droits sur ce projet n’ont pas pu être vérifiés.',
+      )
+    if (project.data?.project?.userRole !== 'ADMIN')
+      return failureResponse({ status: HTTP_STATUS_CODES.FORBIDDEN })
     const current = await requestBackend(
       `/projects/${projectId}/tasks/${taskId}`,
       { token },
@@ -51,6 +118,7 @@ export async function handleSaveTask(request, { projectId, taskId }) {
     try {
       const task = mapProjectTask(current.data?.task, projectId)
       if (task.id !== taskId) throw new Error('Invalid task ID.')
+      body.status = values.status ?? task.status.value
       const previousIds = task.assignees.map((person) => person.id).sort()
       const nextIds = [...body.assigneeIds].sort()
       // The backend recreates assignments when this field is present, resetting their dates.
@@ -63,7 +131,7 @@ export async function handleSaveTask(request, { projectId, taskId }) {
       )
     }
   }
-  // Status is deliberately absent: changing priority must preserve progress.
+  // Creation uses the backend default; updates explicitly preserve or change status.
   const result = await requestBackend(
     `/projects/${projectId}/tasks${taskId ? `/${taskId}` : ''}`,
     {
@@ -93,6 +161,20 @@ export async function handleSaveTask(request, { projectId, taskId }) {
   }
 }
 
+export async function handleDeleteProject(request, { projectId }) {
+  const context = await readProjectActionRequest(request, {
+    projectId,
+    hasBody: false,
+  })
+  if (context.response) return context.response
+  const result = await requestBackend(`/projects/${projectId}`, {
+    method: 'DELETE',
+    token: context.token,
+  })
+  if (!result.ok) return failureResponse(result, UNCERTAIN_WRITE_MESSAGE)
+  return jsonResponse({ success: true, projectId })
+}
+
 export async function handleDeleteTask(request, { projectId, taskId }) {
   const context = await readProjectActionRequest(request, {
     projectId,
@@ -112,14 +194,8 @@ export async function handleCreateTaskComment(request, { projectId, taskId }) {
   const context = await readProjectActionRequest(request, { projectId, taskId })
   if (context.response) return context.response
   const { token, values } = context
-  if (
-    typeof values.content !== 'string' ||
-    !values.content.trim() ||
-    values.content.trim().length > 2000
-  )
-    return validationResponse({
-      content: 'Le commentaire doit contenir entre 1 et 2 000 caractères.',
-    })
+  const contentError = validateCommentContent(values.content)
+  if (contentError) return validationResponse({ content: contentError })
   const result = await requestBackend(
     `/projects/${projectId}/tasks/${taskId}/comments`,
     {

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react'
 import Button from '@/components/Button'
 import { useToast } from '@/components/ToastProvider'
 import UserIcon from '@/components/UserIcon'
+import { MAX_COMMENT_LENGTH } from '@/lib/comment-validation'
 import { cn as combineClassNames } from '@/lib/utils'
 
 /** The parent persists the comment and updates the displayed collection. */
@@ -13,12 +14,17 @@ export default function CommentForm({
   disabled = false,
   label = 'Ajouter un commentaire',
   placeholder = 'Ajouter un commentaire…',
-  maxLength = 2000,
+  maxLength = MAX_COMMENT_LENGTH,
+  initialValue = '',
+  submitLabel = 'Envoyer',
+  successMessage = 'Commentaire envoyé.',
+  shouldNotify = true,
+  onSubmitted,
   className,
 }) {
   const { notify } = useToast()
   const fieldId = useId()
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(initialValue)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -40,8 +46,9 @@ export default function CommentForm({
     try {
       await onSubmit(content)
       setDraft('')
-      setNotice('Commentaire envoyé.')
-      notify({ type: 'success', message: 'Commentaire envoyé.' })
+      setNotice(successMessage)
+      if (shouldNotify) notify({ type: 'success', message: successMessage })
+      onSubmitted?.()
     } catch (failure) {
       // Preserve the draft and avoid exposing technical details from the API.
       const message =
@@ -50,7 +57,7 @@ export default function CommentForm({
           ? failure.message
           : 'Le commentaire n’a pas pu être envoyé. Réessayez.'
       setError(message)
-      notify({ type: 'error', message })
+      if (shouldNotify) notify({ type: 'error', message })
     } finally {
       submissionLock.current = false
       setIsSubmitting(false)
@@ -128,7 +135,7 @@ export default function CommentForm({
           disabled={isUnavailable || !draft.trim() || isSubmitting}
           className='w-36'
         >
-          {isSubmitting ? 'Envoi…' : 'Envoyer'}
+          {isSubmitting ? 'Enregistrement…' : submitLabel}
         </Button>
       </div>
     </form>

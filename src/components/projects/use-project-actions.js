@@ -1,5 +1,6 @@
 'use client'
 
+import useSessionError from '@/components/auth/use-session-error'
 import { useEffect } from 'react'
 import {
   useIsMutating,
@@ -8,7 +9,11 @@ import {
 } from '@tanstack/react-query'
 import { useApplicationState } from '@/components/ApplicationStateProvider'
 import { useToast } from '@/components/ToastProvider'
-import { PROJECTS_QUERY_KEY } from '@/lib/queries/projects'
+import {
+  DASHBOARD_QUERY_KEY,
+  PROJECTS_QUERY_KEY,
+  getProjectQueryKey,
+} from '@/lib/queries/projects'
 import {
   submitProjectAction,
   getProjectActionError,
@@ -21,13 +26,17 @@ const SUCCESS_MESSAGES = Object.freeze({
   edit: 'La tâche a été modifiée.',
   delete: 'La tâche a été supprimée.',
   project: 'Le projet a été modifié.',
+  'delete-project': 'Le projet a été supprimé.',
+  'comment-edit': 'Le commentaire a été modifié.',
+  'comment-delete': 'Le commentaire a été supprimé.',
 })
 
 /** Mutations outlive a closed dialog and refresh both detail and progress cards. */
 export default function useProjectActions(projectId) {
   const queryClient = useQueryClient()
   const { notify } = useToast()
-  const { isSessionEnding, expireSession } = useApplicationState()
+  const { isSessionEnding } = useApplicationState()
+  const handleSessionError = useSessionError()
   const mutationKey = [...PROJECTS_QUERY_KEY, projectId, 'write']
   const isPending = useIsMutating({ mutationKey }) > 0
   const mutation = useMutation({
@@ -42,10 +51,7 @@ export default function useProjectActions(projectId) {
     },
     onError: (error, variables) => {
       if (isSessionEnding()) return
-      if (error.status === HTTP_STATUS_CODES.UNAUTHORIZED) {
-        expireSession().catch(() => window.location.reload())
-        return
-      }
+      if (handleSessionError(error)) return
       // CommentForm announces its own result and keeps its draft on failure.
       if (variables.action !== 'comment')
         notify({
@@ -53,9 +59,26 @@ export default function useProjectActions(projectId) {
           message: getProjectActionError(error),
         })
     },
-    onSettled: async () => {
+    onSettled: async (result, error, variables) => {
       if (isSessionEnding()) return
       try {
+        if (variables.action === 'delete-project' && !error) {
+          // Keep the confirmation mounted until navigation; do not refetch a deleted detail.
+          await Promise.all([
+            queryClient.invalidateQueries({
+              queryKey: PROJECTS_QUERY_KEY,
+              exact: true,
+            }),
+            queryClient.invalidateQueries({
+              queryKey: DASHBOARD_QUERY_KEY,
+            }),
+            queryClient.invalidateQueries({
+              queryKey: getProjectQueryKey(projectId),
+              refetchType: 'none',
+            }),
+          ])
+          return
+        }
         await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY })
       } catch {
         notify({
@@ -71,7 +94,7 @@ export default function useProjectActions(projectId) {
     if (isSuccess || isError) reset()
   }, [isSuccess, isError, reset])
 
-  function submit(action, values, taskId) {
+  function submit(action, values, taskId, commentId) {
     if (isSessionEnding() || queryClient.isMutating({ mutationKey }) > 0)
       return Promise.reject(
         createRequestError(
@@ -79,7 +102,7 @@ export default function useProjectActions(projectId) {
           HTTP_STATUS_CODES.CONFLICT,
         ),
       )
-    return mutation.mutateAsync({ action, values, taskId })
+    return mutation.mutateAsync({ action, values, taskId, commentId })
   }
   return {
     isPending,
@@ -87,6 +110,11 @@ export default function useProjectActions(projectId) {
     updateTask: (taskId, values) => submit('edit', values, taskId),
     deleteTask: (taskId) => submit('delete', undefined, taskId),
     createComment: (taskId, content) => submit('comment', { content }, taskId),
+    updateComment: (taskId, commentId, content) =>
+      submit('comment-edit', { content }, taskId, commentId),
+    deleteComment: (taskId, commentId) =>
+      submit('comment-delete', undefined, taskId, commentId),
     updateProject: (values) => submit('project', values),
+    deleteProject: () => submit('delete-project'),
   }
 }

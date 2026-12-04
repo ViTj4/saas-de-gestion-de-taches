@@ -10,7 +10,7 @@ export function createUiStore() {
     openProjectCreation: () => set({ isProjectCreationOpen: true }),
     closeProjectCreation: () => set({ isProjectCreationOpen: false }),
     setDashboardView: (dashboardView) => {
-      if (!['list', 'kanban'].includes(dashboardView)) return
+      if (!['list', 'kanban', 'projects'].includes(dashboardView)) return
       set({ dashboardView })
     },
     reset: () =>

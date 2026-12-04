@@ -1,5 +1,6 @@
 'use client'
 
+import useSessionError from '@/components/auth/use-session-error'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import CreateProject from '@/components/Modals/CreateProject'
 import useProjectContributors from '@/components/projects/use-project-contributors'
@@ -9,7 +10,6 @@ import {
 } from '@/components/ApplicationStateProvider'
 import useCurrentUser from '@/components/account/use-current-user'
 import { useToast } from '@/components/ToastProvider'
-import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
 import {
   CREATE_PROJECT_MUTATION_KEY,
   PROJECTS_QUERY_KEY,
@@ -19,7 +19,8 @@ import {
 function ProjectCreationSession({ onClose }) {
   const { data: user } = useCurrentUser()
   const { notify } = useToast()
-  const { expireSession, isSessionEnding } = useApplicationState()
+  const { isSessionEnding } = useApplicationState()
+  const handleSessionError = useSessionError()
   const queryClient = useQueryClient()
   const contributors = useProjectContributors({
     ownerId: user?.id,
@@ -56,10 +57,7 @@ function ProjectCreationSession({ onClose }) {
     },
     onError: (error) => {
       if (isSessionEnding()) return
-      if (error.status === HTTP_STATUS_CODES.UNAUTHORIZED) {
-        expireSession().catch(() => window.location.reload())
-        return
-      }
+      if (handleSessionError(error)) return
       refreshProjects()
       notify({
         type: 'error',

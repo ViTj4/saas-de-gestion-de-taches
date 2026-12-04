@@ -71,26 +71,30 @@ export default function TaskActions({
 
   const actions = (
     <>
-      <button
-        type='button'
-        disabled={isActionPending || typeof onEdit !== 'function'}
-        onClick={() => handleAction(onEdit, 'edit')}
-        aria-label={`Modifier la tâche ${title}`}
-        className='inline-flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-sm leading-5 text-muted enabled:hover:text-foreground disabled:cursor-not-allowed disabled:text-disabled'
-      >
-        <Icon name='edit' />{' '}
-        <span className='min-w-0 [overflow-wrap:anywhere]'>Modifier</span>
-      </button>
-      <button
-        type='button'
-        disabled={isActionPending || typeof onDelete !== 'function'}
-        onClick={() => handleAction(onDelete, 'delete')}
-        aria-label={`Supprimer la tâche ${title}`}
-        className='inline-flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-sm leading-5 text-muted enabled:hover:text-error disabled:cursor-not-allowed disabled:text-disabled'
-      >
-        <Icon name='delete' />{' '}
-        <span className='min-w-0 [overflow-wrap:anywhere]'>Supprimer</span>
-      </button>
+      {typeof onEdit === 'function' && (
+        <button
+          type='button'
+          disabled={isActionPending || typeof onEdit !== 'function'}
+          onClick={() => handleAction(onEdit, 'edit')}
+          aria-label={`Modifier la tâche ${title}`}
+          className='inline-flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-sm leading-5 text-muted enabled:hover:text-foreground disabled:cursor-not-allowed disabled:text-disabled'
+        >
+          <Icon name='edit' />{' '}
+          <span className='min-w-0 [overflow-wrap:anywhere]'>Modifier</span>
+        </button>
+      )}
+      {typeof onDelete === 'function' && (
+        <button
+          type='button'
+          disabled={isActionPending || typeof onDelete !== 'function'}
+          onClick={() => handleAction(onDelete, 'delete')}
+          aria-label={`Supprimer la tâche ${title}`}
+          className='inline-flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-sm leading-5 text-muted enabled:hover:text-error disabled:cursor-not-allowed disabled:text-disabled'
+        >
+          <Icon name='delete' />{' '}
+          <span className='min-w-0 [overflow-wrap:anywhere]'>Supprimer</span>
+        </button>
+      )}
     </>
   )
   if (isInline) {

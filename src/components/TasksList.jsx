@@ -7,11 +7,14 @@ export default function TasksList({
   tasks = [],
   variant = 'compact',
   currentUser,
+  projectId,
+  canModerateComments = false,
   onViewTask,
   onEditTask,
   onDeleteTask,
   onCommentSubmit,
   defaultCommentsOpen = false,
+  hasTaskAnchors = false,
   headingLevel = 3,
   emptyMessage = 'Aucune tâche pour le moment.',
   className,
@@ -38,8 +41,11 @@ export default function TasksList({
         <li key={task.id} className='min-w-0'>
           <TaskItem
             task={task}
+            id={hasTaskAnchors ? `task-${task.id}` : undefined}
             variant={variant}
             currentUser={currentUser}
+            projectId={projectId}
+            canModerateComments={canModerateComments}
             onView={onViewTask}
             onEdit={onEditTask}
             onDelete={onDeleteTask}

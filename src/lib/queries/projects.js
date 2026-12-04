@@ -3,8 +3,9 @@ import { isProjectSummary } from '@/lib/project-data'
 import { isProjectTask } from '@/lib/project-task-data'
 
 export const PROJECTS_QUERY_KEY = Object.freeze(['projects'])
+export const DASHBOARD_QUERY_KEY = Object.freeze(['projects', 'dashboard'])
 export const CREATE_PROJECT_MUTATION_KEY = Object.freeze(['projects', 'create'])
-export const USER_SEARCH_QUERY_KEY = Object.freeze(['users', 'search'])
+export const USER_SEARCH_QUERY_KEY = Object.freeze(['users', 'search', 'pages'])
 
 export async function fetchProjects({ signal }) {
   const result = await requestApi('/api/projects', { signal })
@@ -33,13 +34,14 @@ export async function createProject(values) {
   return result.project
 }
 
-export async function searchProjectUsers(query, { signal }) {
+export async function searchProjectUsers(query, { signal, page = 1 }) {
   const result = await requestApi(
-    `/api/users/search?query=${encodeURIComponent(query)}`,
+    `/api/users/search?query=${encodeURIComponent(query)}&page=${page}`,
     { signal },
   )
   if (
     !Array.isArray(result.users) ||
+    typeof result.hasMore !== 'boolean' ||
     result.users.some(
       (user) =>
         !user ||
@@ -51,7 +53,7 @@ export async function searchProjectUsers(query, { signal }) {
     throw createRequestError(
       'Le service a renvoyé des collaborateurs invalides.',
     )
-  return result.users
+  return { users: result.users, hasMore: result.hasMore }
 }
 
 export function getProjectQueryKey(projectId) {

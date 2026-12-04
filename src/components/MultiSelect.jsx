@@ -30,6 +30,7 @@ export default function MultiSelect({
   const selectedNames = options
     .filter((option) => value.includes(option.value))
     .map((option) => option.label)
+  const visibleOptions = options.filter((option) => !option.hidden)
   const summary =
     value.length > 0
       ? `${value.length} collaborateur${value.length > 1 ? 's' : ''}`
@@ -50,7 +51,11 @@ export default function MultiSelect({
       ref={containerRef}
       className='min-w-0'
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false)
+        if (
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          setIsOpen(false)
       }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !isOpen) return
@@ -112,39 +117,41 @@ export default function MultiSelect({
         hidden={!isOpen || disabled}
         role='group'
         aria-label={label}
-        className='mt-2 max-h-48 overflow-y-auto rounded-md border border-input-border bg-white p-2'
+        className='mt-2 rounded-md border border-input-border bg-white p-2'
       >
         {searchContent && <div className='mb-2 px-2 py-2'>{searchContent}</div>}
-        {searchContent && options.length === 0 && emptyMessage && (
+        {searchContent && visibleOptions.length === 0 && emptyMessage && (
           <p className='px-2 py-2 text-sm leading-6 text-muted'>
             {emptyMessage}
           </p>
         )}
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className='flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 py-2 text-sm leading-6 hover:bg-background has-[:disabled]:cursor-not-allowed'
-          >
-            <input
-              type='checkbox'
-              name={name}
-              value={option.value}
-              checked={value.includes(option.value)}
-              disabled={disabled || option.disabled}
-              onChange={(event) =>
-                onChange(
-                  event.target.checked
-                    ? [...value, option.value]
-                    : value.filter((id) => id !== option.value),
-                )
-              }
-              className='size-4 shrink-0 accent-link'
-            />
-            <span className='min-w-0 [overflow-wrap:anywhere]'>
-              {option.label}
-            </span>
-          </label>
-        ))}
+        <div className='max-h-56 overflow-y-auto overscroll-contain'>
+          {visibleOptions.map((option) => (
+            <label
+              key={option.value}
+              className='flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 py-2 text-sm leading-6 hover:bg-background has-[:disabled]:cursor-not-allowed'
+            >
+              <input
+                type='checkbox'
+                name={name}
+                value={option.value}
+                checked={value.includes(option.value)}
+                disabled={disabled || option.disabled}
+                onChange={(event) =>
+                  onChange(
+                    event.target.checked
+                      ? [...value, option.value]
+                      : value.filter((id) => id !== option.value),
+                  )
+                }
+                className='size-4 shrink-0 accent-link'
+              />
+              <span className='min-w-0 [overflow-wrap:anywhere]'>
+                {option.label}
+              </span>
+            </label>
+          ))}
+        </div>
       </div>
       {options.length === 0 && !searchContent && (
         <p

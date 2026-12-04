@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import useSessionError from '@/components/auth/use-session-error'
 import { usePathname } from 'next/navigation'
 import ApplicationStateProvider, {
   useApplicationState,
@@ -9,6 +10,7 @@ import useCurrentUser from '@/components/account/use-current-user'
 import { useToast } from '@/components/ToastProvider'
 import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
 import ProjectCreationDialog from '@/components/projects/ProjectCreationDialog'
+import ProjectSynchronization from '@/components/projects/ProjectSynchronization'
 import Footer from '@/components/Footer'
 import Menu from '@/components/Menu'
 import UserMenu from '@/components/UserMenu'
@@ -34,13 +36,12 @@ function ApplicationContent({ children }) {
   const profile = useCurrentUser()
   const user = profile.data
   const { expireSession, isSessionEnding } = useApplicationState()
+  const handleSessionError = useSessionError()
   const { notify } = useToast()
   useEffect(() => {
     if (!profile.error || isSessionEnding()) return
-    if (
-      profile.error.status === HTTP_STATUS_CODES.UNAUTHORIZED ||
-      profile.error.status === HTTP_STATUS_CODES.FORBIDDEN
-    ) {
+    if (handleSessionError(profile.error)) return
+    if (profile.error.status === HTTP_STATUS_CODES.FORBIDDEN) {
       expireSession().catch(() => window.location.replace(ROUTES.signIn))
       return
     }
@@ -52,6 +53,7 @@ function ApplicationContent({ children }) {
     profile.error,
     profile.errorUpdatedAt,
     expireSession,
+    handleSessionError,
     isSessionEnding,
     notify,
   ])
@@ -69,6 +71,7 @@ function ApplicationContent({ children }) {
         userControl={<UserMenu name={user?.name} initials={user?.initials} />}
         className='shadow-sm'
       />
+      <ProjectSynchronization />
       <div className='min-w-0 flex-1'>{children}</div>
       <Footer />
       <ProjectCreationDialog />
