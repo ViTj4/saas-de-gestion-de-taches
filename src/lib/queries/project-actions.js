@@ -8,6 +8,7 @@ export async function submitProjectAction(
 ) {
   let path = `/api/projects/${encodeURIComponent(projectId)}`
   let method = 'PUT'
+  if (action === 'delete-project') method = 'DELETE'
   if (
     action === 'create' ||
     action === 'edit' ||
@@ -19,7 +20,8 @@ export async function submitProjectAction(
     if (action === 'comment') path += '/comments'
     if (action === 'create' || action === 'comment') method = 'POST'
     if (action === 'delete') method = 'DELETE'
-  } else if (action !== 'project') throw new Error('Unknown project action.')
+  } else if (action !== 'project' && action !== 'delete-project')
+    throw new Error('Unknown project action.')
   const result = await requestApi(
     path,
     {

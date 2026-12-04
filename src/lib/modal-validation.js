@@ -1,3 +1,4 @@
+import { PROJECT_TASK_STATUSES } from '@/lib/project-task-data'
 import { validateProjectDetails } from '@/lib/project-validation'
 import {
   DEFAULT_TASK_PRIORITY,
@@ -64,6 +65,10 @@ export function createTaskValues(task = {}) {
     priority: normalizeTaskPriority(
       task.priority === undefined ? DEFAULT_TASK_PRIORITY : task.priority,
     ),
+    status:
+      getText(
+        typeof task.status === 'string' ? task.status : task.status?.value,
+      ) || 'TODO',
   }
 }
 
@@ -102,6 +107,8 @@ export function validateEntityValues(
       errors.dueDate = 'Renseignez une date valide.'
     if (!TASK_PRIORITIES.some((priority) => priority.value === values.priority))
       errors.priority = 'Choisissez une priorité valide.'
+    if (!PROJECT_TASK_STATUSES.some((status) => status.value === values.status))
+      errors.status = 'Choisissez un statut valide.'
   }
   const selectionName = isTask ? 'assigneeIds' : 'contributorIds'
   const allowedIds = new Set(

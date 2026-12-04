@@ -25,11 +25,15 @@ function validationResponse(errors) {
   )
 }
 
+/** Forward only status so a board gesture cannot overwrite a task's other fields. */
+
 export async function handleSaveTask(request, { projectId, taskId }) {
   const context = await readProjectActionRequest(request, { projectId, taskId })
   if (context.response) return context.response
   const { token, values } = context
   const errors = validateTaskDetails(values)
+  if (!taskId && values.status && values.status !== 'TODO')
+    errors.status = 'Une nouvelle tâche démarre avec le statut À faire.'
   if (Object.keys(errors).length) return validationResponse(errors)
   const body = {
     title: values.title.trim(),
@@ -39,6 +43,14 @@ export async function handleSaveTask(request, { projectId, taskId }) {
     assigneeIds: [...new Set(values.assigneeIds)],
   }
   if (taskId) {
+    const project = await requestBackend(`/projects/${projectId}`, { token })
+    if (!project.ok)
+      return failureResponse(
+        project,
+        'Les droits sur ce projet n’ont pas pu être vérifiés.',
+      )
+    if (project.data?.project?.userRole !== 'ADMIN')
+      return failureResponse({ status: HTTP_STATUS_CODES.FORBIDDEN })
     const current = await requestBackend(
       `/projects/${projectId}/tasks/${taskId}`,
       { token },
@@ -51,6 +63,7 @@ export async function handleSaveTask(request, { projectId, taskId }) {
     try {
       const task = mapProjectTask(current.data?.task, projectId)
       if (task.id !== taskId) throw new Error('Invalid task ID.')
+      body.status = values.status ?? task.status.value
       const previousIds = task.assignees.map((person) => person.id).sort()
       const nextIds = [...body.assigneeIds].sort()
       // The backend recreates assignments when this field is present, resetting their dates.
@@ -63,7 +76,7 @@ export async function handleSaveTask(request, { projectId, taskId }) {
       )
     }
   }
-  // Status is deliberately absent: changing priority must preserve progress.
+  // Creation uses the backend default; updates explicitly preserve or change status.
   const result = await requestBackend(
     `/projects/${projectId}/tasks${taskId ? `/${taskId}` : ''}`,
     {
@@ -91,6 +104,20 @@ export async function handleSaveTask(request, { projectId, taskId }) {
       HTTP_STATUS_CODES.BAD_GATEWAY,
     )
   }
+}
+
+export async function handleDeleteProject(request, { projectId }) {
+  const context = await readProjectActionRequest(request, {
+    projectId,
+    hasBody: false,
+  })
+  if (context.response) return context.response
+  const result = await requestBackend(`/projects/${projectId}`, {
+    method: 'DELETE',
+    token: context.token,
+  })
+  if (!result.ok) return failureResponse(result, UNCERTAIN_WRITE_MESSAGE)
+  return jsonResponse({ success: true, projectId })
 }
 
 export async function handleDeleteTask(request, { projectId, taskId }) {

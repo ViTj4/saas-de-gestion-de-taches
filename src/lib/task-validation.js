@@ -1,3 +1,4 @@
+import { PROJECT_TASK_STATUSES } from '@/lib/project-task-data'
 import { isValidId } from '@/lib/project-data'
 import { isValidDateInput } from '@/lib/modal-validation'
 
@@ -13,6 +14,11 @@ export function validateTaskDetails(values) {
       'Renseignez une description de 1 000 caractères maximum.'
   if (!['LOW', 'MEDIUM', 'HIGH', 'URGENT'].includes(values?.priority))
     errors.priority = 'Choisissez une priorité valide.'
+  if (
+    values?.status !== undefined &&
+    !PROJECT_TASK_STATUSES.some((status) => status.value === values.status)
+  )
+    errors.status = 'Choisissez un statut valide.'
   if (
     (values?.dueDate !== undefined &&
       values?.dueDate !== null &&

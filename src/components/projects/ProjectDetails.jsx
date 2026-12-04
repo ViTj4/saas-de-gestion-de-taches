@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -18,7 +18,8 @@ import ProjectTaskDialogs from '@/components/projects/ProjectTaskDialogs'
 import useProjectActions from '@/components/projects/use-project-actions'
 import { fetchProject, getProjectQueryKey } from '@/lib/queries/projects'
 import { PROJECT_TASK_STATUSES } from '@/lib/project-task-data'
-import { filterTasks, sortTasksByPriority } from '@/lib/task-selectors'
+import { filterProjectTasks, sortTasksByPriority } from '@/lib/task-selectors'
+import { TASK_PRIORITIES } from '@/lib/task-priorities'
 import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
 
 export default function ProjectDetails({
@@ -40,17 +41,27 @@ export default function ProjectDetails({
   })
   const { data: user } = useCurrentUser()
   const { expireSession, isSessionEnding } = useApplicationState()
+  const handleSessionError = useCallback(
+    (error) => {
+      if (error?.status !== HTTP_STATUS_CODES.UNAUTHORIZED) return false
+      if (!isSessionEnding())
+        expireSession().catch(() => window.location.reload())
+      return true
+    },
+    [expireSession, isSessionEnding],
+  )
   const { notify, dismiss } = useToast()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  const [assigneeId, setAssigneeId] = useState('')
+  const [dueBefore, setDueBefore] = useState('')
+  const [priority, setPriority] = useState('')
+  const focusedHash = useRef('')
   const [view, setView] = useState('list')
   const [dialog, setDialog] = useState(null)
   useEffect(() => {
     if (!query.error || isSessionEnding()) return undefined
-    if (query.error.status === HTTP_STATUS_CODES.UNAUTHORIZED) {
-      expireSession().catch(() => window.location.reload())
-      return undefined
-    }
+    if (handleSessionError(query.error)) return undefined
     const id = notify({
       type: 'error',
       message: query.error.message || 'Le projet n’a pas pu être chargé.',
@@ -59,7 +70,7 @@ export default function ProjectDetails({
   }, [
     query.error,
     query.errorUpdatedAt,
-    expireSession,
+    handleSessionError,
     isSessionEnding,
     notify,
     dismiss,
@@ -73,11 +84,33 @@ export default function ProjectDetails({
   const project = isAccessDenied ? undefined : query.data
   const tasks = project?.tasks ?? []
   const filteredTasks = sortTasksByPriority(
-    filterTasks(tasks, search).filter(
-      (task) => !status || task.status.value === status,
-    ),
+    filterProjectTasks(tasks, {
+      search,
+      status,
+      assigneeId,
+      dueBefore,
+      priority,
+    }),
   )
-  const hasFilters = Boolean(search.trim() || status)
+  const hasFilters = Boolean(
+    search.trim() || status || assigneeId || dueBefore || priority,
+  )
+  const canDeleteProject = project?.canModify === true
+  useEffect(() => {
+    function focusLinkedTask() {
+      const hash = window.location.hash
+      if (!/^#task-[a-f\d]{24}$/i.test(hash) || focusedHash.current === hash)
+        return
+      const element = document.getElementById(hash.slice(1))
+      if (!element) return
+      element.focus({ preventScroll: true })
+      element.scrollIntoView({ block: 'center', behavior: 'auto' })
+      focusedHash.current = hash
+    }
+    focusLinkedTask()
+    window.addEventListener('hashchange', focusLinkedTask)
+    return () => window.removeEventListener('hashchange', focusLinkedTask)
+  }, [project])
   function closeDialog() {
     const shouldFocusTaskList =
       dialog?.type === 'delete' &&
@@ -157,6 +190,15 @@ export default function ProjectDetails({
                     onClick={() => setDialog({ type: 'project' })}
                   >
                     Modifier<span className='sr-only'> le projet</span>
+                  </Button>
+                )}
+                {canDeleteProject && (
+                  <Button
+                    variant='link'
+                    disabled={actions.isPending}
+                    onClick={() => setDialog({ type: 'delete-project' })}
+                  >
+                    Supprimer<span className='sr-only'> le projet</span>
                   </Button>
                 )}
               </div>
@@ -259,12 +301,48 @@ export default function ProjectDetails({
                 />
               </div>
             </div>
+            <div className='mb-6 grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+              <Input
+                type='select'
+                label='Personne assignée'
+                value={assigneeId}
+                onChange={(event) => setAssigneeId(event.target.value)}
+                options={[
+                  { value: '', label: 'Toutes les personnes' },
+                  ...project.members.map((person) => ({
+                    value: person.id,
+                    label: person.name,
+                  })),
+                ]}
+              />
+              <Input
+                type='select'
+                label='Priorité'
+                value={priority}
+                onChange={(event) => setPriority(event.target.value)}
+                options={[
+                  { value: '', label: 'Toutes les priorités' },
+                  ...TASK_PRIORITIES,
+                ]}
+              />
+              <Input
+                type='date'
+                label='Échéance au plus tard le'
+                value={dueBefore}
+                onChange={(event) => setDueBefore(event.target.value)}
+              />
+            </div>
             <div hidden={view !== 'list'}>
               <TasksList
                 tasks={filteredTasks}
                 variant='detailed'
+                hasTaskAnchors
                 currentUser={user}
-                onEditTask={(task) => setDialog({ type: 'edit', task })}
+                onEditTask={
+                  project.canModify
+                    ? (task) => setDialog({ type: 'edit', task })
+                    : undefined
+                }
                 onDeleteTask={(task) => setDialog({ type: 'delete', task })}
                 onCommentSubmit={onCommentSubmit ?? actions.createComment}
                 emptyMessage={
@@ -277,7 +355,9 @@ export default function ProjectDetails({
             <div hidden={view !== 'calendar'}>
               <TaskCalendar
                 tasks={filteredTasks}
-                onSelectTask={(task) => setDialog({ type: 'edit', task })}
+                onSelectTask={(task) =>
+                  setDialog({ type: project.canModify ? 'edit' : 'view', task })
+                }
               />
             </div>
             {hasFilters && (
@@ -286,6 +366,9 @@ export default function ProjectDetails({
                 onClick={() => {
                   setSearch('')
                   setStatus('')
+                  setAssigneeId('')
+                  setDueBefore('')
+                  setPriority('')
                 }}
               >
                 Réinitialiser les filtres
@@ -312,6 +395,14 @@ export default function ProjectDetails({
             onDeleteTask={onDeleteTask ?? actions.deleteTask}
             onGenerateTasks={onGenerateTasks}
             onCreateAiTasks={onCreateAiTasks}
+            currentUser={user}
+            onCommentSubmit={onCommentSubmit ?? actions.createComment}
+            canDeleteProject={canDeleteProject}
+            onDeleteProject={actions.deleteProject}
+            onProjectDeleted={() => {
+              setDialog(null)
+              router.replace('/projects')
+            }}
           />
         </>
       )}

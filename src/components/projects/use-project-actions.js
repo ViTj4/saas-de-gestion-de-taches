@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import {
   useIsMutating,
   useMutation,
@@ -8,7 +8,11 @@ import {
 } from '@tanstack/react-query'
 import { useApplicationState } from '@/components/ApplicationStateProvider'
 import { useToast } from '@/components/ToastProvider'
-import { PROJECTS_QUERY_KEY } from '@/lib/queries/projects'
+import {
+  DASHBOARD_QUERY_KEY,
+  PROJECTS_QUERY_KEY,
+  getProjectQueryKey,
+} from '@/lib/queries/projects'
 import {
   submitProjectAction,
   getProjectActionError,
@@ -21,13 +25,23 @@ const SUCCESS_MESSAGES = Object.freeze({
   edit: 'La tâche a été modifiée.',
   delete: 'La tâche a été supprimée.',
   project: 'Le projet a été modifié.',
+  'delete-project': 'Le projet a été supprimé.',
 })
 
 /** Mutations outlive a closed dialog and refresh both detail and progress cards. */
 export default function useProjectActions(projectId) {
   const queryClient = useQueryClient()
   const { notify } = useToast()
-  const { isSessionEnding, expireSession } = useApplicationState()
+  const { expireSession, isSessionEnding } = useApplicationState()
+  const handleSessionError = useCallback(
+    (error) => {
+      if (error?.status !== HTTP_STATUS_CODES.UNAUTHORIZED) return false
+      if (!isSessionEnding())
+        expireSession().catch(() => window.location.reload())
+      return true
+    },
+    [expireSession, isSessionEnding],
+  )
   const mutationKey = [...PROJECTS_QUERY_KEY, projectId, 'write']
   const isPending = useIsMutating({ mutationKey }) > 0
   const mutation = useMutation({
@@ -42,10 +56,7 @@ export default function useProjectActions(projectId) {
     },
     onError: (error, variables) => {
       if (isSessionEnding()) return
-      if (error.status === HTTP_STATUS_CODES.UNAUTHORIZED) {
-        expireSession().catch(() => window.location.reload())
-        return
-      }
+      if (handleSessionError(error)) return
       // CommentForm announces its own result and keeps its draft on failure.
       if (variables.action !== 'comment')
         notify({
@@ -53,9 +64,26 @@ export default function useProjectActions(projectId) {
           message: getProjectActionError(error),
         })
     },
-    onSettled: async () => {
+    onSettled: async (result, error, variables) => {
       if (isSessionEnding()) return
       try {
+        if (variables.action === 'delete-project' && !error) {
+          // Keep the confirmation mounted until navigation; do not refetch a deleted detail.
+          await Promise.all([
+            queryClient.invalidateQueries({
+              queryKey: PROJECTS_QUERY_KEY,
+              exact: true,
+            }),
+            queryClient.invalidateQueries({
+              queryKey: DASHBOARD_QUERY_KEY,
+            }),
+            queryClient.invalidateQueries({
+              queryKey: getProjectQueryKey(projectId),
+              refetchType: 'none',
+            }),
+          ])
+          return
+        }
         await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY })
       } catch {
         notify({
@@ -88,5 +116,6 @@ export default function useProjectActions(projectId) {
     deleteTask: (taskId) => submit('delete', undefined, taskId),
     createComment: (taskId, content) => submit('comment', { content }, taskId),
     updateProject: (values) => submit('project', values),
+    deleteProject: () => submit('delete-project'),
   }
 }

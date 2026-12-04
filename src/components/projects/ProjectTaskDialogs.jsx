@@ -6,8 +6,11 @@ import ProjectUpdateDialog from '@/components/projects/ProjectUpdateDialog'
 import DeleteTask from '@/components/Modals/DeleteTask'
 import { getProjectActionError } from '@/lib/queries/project-actions'
 import CreateAiTask from '@/components/Modals/CreateAiTask'
+import DeleteProject from '@/components/Modals/DeleteProject'
+import Modal from '@/components/Modals/Modal'
+import TasksList from '@/components/TasksList'
 
-/** Callbacks keep the detail screen independent of future write integrations. */
+/** Dialogs receive persistence callbacks from the project controller. */
 export default function ProjectTaskDialogs({
   dialog,
   onClose,
@@ -18,6 +21,11 @@ export default function ProjectTaskDialogs({
   onDeleteTask,
   onGenerateTasks,
   onCreateAiTasks,
+  onDeleteProject,
+  onProjectDeleted,
+  canDeleteProject = false,
+  currentUser,
+  onCommentSubmit,
 }) {
   if (!dialog) return null
   const shared = {
@@ -30,7 +38,7 @@ export default function ProjectTaskDialogs({
   if (dialog.type === 'create')
     return <CreateTask {...shared} onSubmit={onCreateTask} />
   if (dialog.type === 'edit')
-    return (
+    return project.canModify ? (
       <UpdateTask
         {...shared}
         task={dialog.task}
@@ -53,32 +61,49 @@ export default function ProjectTaskDialogs({
             : undefined
         }
       />
-    )
+    ) : null
   if (dialog.type === 'project')
-    return (
+    return project.canModify ? (
       <ProjectUpdateDialog
         project={project}
         onClose={onClose}
         onSubmit={onUpdateProject}
       />
+    ) : null
+  if (dialog.type === 'delete-project')
+    return canDeleteProject ? (
+      <DeleteProject
+        project={project}
+        onClose={onClose}
+        onSubmit={onDeleteProject}
+        onDeleted={onProjectDeleted}
+        getSubmissionError={getProjectActionError}
+      />
+    ) : null
+  if (dialog.type === 'view') {
+    const task = project.tasks.find(
+      (candidate) => candidate.id === dialog.task.id,
     )
+    return (
+      <Modal isOpen onClose={onClose} title='Détail de la tâche'>
+        {task ? (
+          <TasksList
+            tasks={[task]}
+            variant='detailed'
+            currentUser={currentUser}
+            onCommentSubmit={onCommentSubmit}
+            defaultCommentsOpen
+          />
+        ) : (
+          <p>Cette tâche n’est plus disponible.</p>
+        )}
+      </Modal>
+    )
+  }
   if (dialog.type === 'delete')
     return (
       <DeleteTask
         task={dialog.task}
-        collaborators={[
-          ...project.members,
-          ...dialog.task.assignees
-            .filter(
-              (person) =>
-                !project.members.some((member) => member.id === person.id),
-            )
-            .map((person) => ({
-              ...person,
-              isAvailable: false,
-              label: `${person.name} — ne fait plus partie du projet`,
-            })),
-        ]}
         onClose={onClose}
         onSubmit={onDeleteTask}
         getSubmissionError={getProjectActionError}
