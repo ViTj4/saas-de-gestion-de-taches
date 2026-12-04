@@ -20,6 +20,8 @@ import TasksList from '@/components/TasksList'
 import DashboardProjects from '@/components/dashboard/DashboardProjects'
 import DashboardAssignedProjects from '@/components/dashboard/DashboardAssignedProjects'
 import DashboardStats from '@/components/dashboard/DashboardStats'
+import useDashboardTaskStatus from '@/components/dashboard/use-dashboard-task-status'
+import { getKanbanStatus } from '@/lib/kanban-interactions'
 import { useToast } from '@/components/ToastProvider'
 import {
   filterAssignedProjects,
@@ -48,6 +50,7 @@ export default function Dashboard({
   initialMonth,
 }) {
   const { data: currentUser } = useCurrentUser()
+  const statusAction = useDashboardTaskStatus()
   const { expireSession, isSessionEnding } = useApplicationState()
   const handleSessionError = useCallback(
     (error) => {
@@ -98,6 +101,11 @@ export default function Dashboard({
   const monthlyTasks = filteredTasks.filter(
     (task) =>
       task.dueDate.startsWith(month) && task.status.value !== 'CANCELLED',
+  )
+  const kanbanTasks = monthlyTasks.map((task) =>
+    statusAction.pendingChange?.task.id === task.id
+      ? { ...task, status: getKanbanStatus(statusAction.pendingChange.status) }
+      : task,
   )
   const isLoading =
     view !== 'projects' && assignedTasks === undefined && query.isPending
@@ -283,9 +291,11 @@ export default function Dashboard({
                   </Button>
                 </div>
                 <KanbanBoard
-                  tasks={monthlyTasks}
+                  tasks={kanbanTasks}
                   onViewTask={onViewTask}
                   headingLevel={3}
+                  onStatusChange={statusAction.changeStatus}
+                  disabled={statusAction.isPending}
                 />
                 <p className='mt-4 text-sm text-muted'>
                   Les tâches sans échéance restent disponibles dans la vue

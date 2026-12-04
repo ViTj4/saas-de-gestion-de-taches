@@ -41,3 +41,24 @@ export async function fetchDashboardStats({ signal }) {
     throw createRequestError('Le service a renvoyé des statistiques invalides.')
   }
 }
+
+export async function updateDashboardTaskStatus({ task, status }) {
+  const result = await requestApi(
+    `/api/projects/${encodeURIComponent(task.projectId)}/tasks/${encodeURIComponent(task.id)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    },
+    ['status'],
+  )
+  if (
+    !isProjectTask(result.task) ||
+    result.task.id !== task.id ||
+    result.task.status.value !== status
+  )
+    throw createRequestError(
+      'Le nouveau statut n’a pas pu être confirmé. Actualisez le tableau de bord.',
+    )
+  return result.task
+}

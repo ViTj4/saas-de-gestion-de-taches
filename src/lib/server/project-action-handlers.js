@@ -2,7 +2,11 @@ import 'server-only'
 
 import { HTTP_STATUS_CODES } from '@/lib/http-status-codes'
 import { mapProject, mapSearchUsers, isValidId } from '@/lib/project-data'
-import { mapProjectTask, mapTaskComment } from '@/lib/project-task-data'
+import {
+  mapProjectTask,
+  mapTaskComment,
+  PROJECT_TASK_STATUSES,
+} from '@/lib/project-task-data'
 import { validateTaskDetails } from '@/lib/task-validation'
 import {
   validateProjectDetails,
@@ -26,6 +30,56 @@ function validationResponse(errors) {
 }
 
 /** Forward only status so a board gesture cannot overwrite a task's other fields. */
+export async function handleUpdateTaskStatus(request, { projectId, taskId }) {
+  const context = await readProjectActionRequest(request, { projectId, taskId })
+  if (context.response) return context.response
+  const { token, values } = context
+  if (
+    Object.keys(values).some((key) => key !== 'status') ||
+    !PROJECT_TASK_STATUSES.some(
+      (status) =>
+        status.value === values.status && status.value !== 'CANCELLED',
+    )
+  )
+    return validationResponse({
+      status: 'Choisissez À faire, En cours ou Terminée.',
+    })
+  const project = await requestBackend(`/projects/${projectId}`, { token })
+  if (!project.ok)
+    return failureResponse(
+      project,
+      'Les droits sur ce projet n’ont pas pu être vérifiés.',
+    )
+  if (
+    project.data?.project?.id !== projectId ||
+    project.data.project.userRole !== 'ADMIN'
+  )
+    return failureResponse({ status: HTTP_STATUS_CODES.FORBIDDEN })
+  const result = await requestBackend(
+    `/projects/${projectId}/tasks/${taskId}`,
+    {
+      method: 'PUT',
+      token,
+      body: { status: values.status },
+    },
+  )
+  if (!result.ok) return failureResponse(result, UNCERTAIN_WRITE_MESSAGE)
+  try {
+    const task = mapProjectTask(result.data?.task, projectId)
+    if (task.id !== taskId || task.status.value !== values.status)
+      throw new Error('Invalid task status response.')
+    return jsonResponse({ success: true, task })
+  } catch {
+    return jsonResponse(
+      {
+        success: false,
+        message:
+          'Le nouveau statut n’a pas pu être confirmé. Actualisez le projet.',
+      },
+      HTTP_STATUS_CODES.BAD_GATEWAY,
+    )
+  }
+}
 
 export async function handleSaveTask(request, { projectId, taskId }) {
   const context = await readProjectActionRequest(request, { projectId, taskId })
