@@ -82,4 +82,4 @@ ne constituent pas une certification de conformité complète.
 3. Rejouer les commandes automatiques sur les sources livrées et la recette sur une base dédiée.
 4. Vérifier la connexion, la déconnexion et le SSE derrière l’infrastructure réellement utilisée.
 5. Documenter les limites IA, réinitialisation du mot de passe et déploiement mono-instance du SSE.
-6. Ajouter l’URL du dépôt backend lorsqu’il sera publié ; ne pas substituer le dépôt OpenClassrooms d’origine à la version modifiée.
+6. Vérifier la récupération de la version modifiée depuis [le dépôt backend](https://github.com/ViTj4/saas-de-gestion-de-taches-backend) ; ne pas lui substituer le dépôt OpenClassrooms d’origine.

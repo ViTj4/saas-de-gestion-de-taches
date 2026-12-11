@@ -54,10 +54,16 @@ git clone https://github.com/ViTj4/saas-de-gestion-de-taches.git
 cd saas-de-gestion-de-taches
 ```
 
-Le dépôt de diffusion du **backend modifié n’est pas encore créé**. Pour cette
-version, utiliser le dossier ou l’archive backend remis avec le projet. Un clone
-du dépôt OpenClassrooms d’origine ne garantit pas la présence des adaptations
-attendues par ce frontend. L’URL du dépôt backend sera ajoutée lors de sa publication.
+Le backend modifié est disponible dans le dépôt
+[ViTj4/saas-de-gestion-de-taches-backend](https://github.com/ViTj4/saas-de-gestion-de-taches-backend).
+Le récupérer dans un dossier distinct et suivre son README :
+
+```sh
+git clone https://github.com/ViTj4/saas-de-gestion-de-taches-backend.git
+```
+
+Utiliser les versions correspondantes des deux dépôts. Le dépôt OpenClassrooms
+d’origine ne garantit pas la présence des adaptations attendues par ce frontend.
 
 ## 3. Démarrer le backend en premier
 
